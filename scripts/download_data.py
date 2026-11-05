@@ -2,7 +2,8 @@
 
 Usage: python scripts/download_data.py --root $FLYPRIOR_DATA
 
-Safe to re-run: finished downloads are skipped and split files are only checked, never redrawn.
+Safe to re-run: finished downloads are skipped, split files are only checked, never redrawn,
+and decoded array caches are only built once.
 Archive checksums (sha256) go to <root>/manifest.json for provenance.
 """
 
@@ -17,6 +18,7 @@ from loguru import logger
 from torchvision.datasets import CIFAR100, OxfordIIITPet
 from torchvision.datasets.utils import download_and_extract_archive
 
+from flyprior.data.datasets import POOLS, build_cache
 from flyprior.data.splits import stratified, write_split
 
 CIFAR100C_URL = "https://zenodo.org/records/3555552/files/CIFAR-100-C.tar?download=1"
@@ -57,8 +59,9 @@ def fetch(url: str, dest: Path, filename: str, manifest: dict, md5: str | None =
 def cifar100(root: Path) -> None:
     train = CIFAR100(str(root / "cifar100"), train=True, download=True)
     CIFAR100(str(root / "cifar100"), train=False, download=True)
+    # Indices point into the pool: the 50,000 official train images, then the 10,000 test.
     keep, val = stratified(train.targets, 5000)
-    write_split("cifar100", {"train": keep, "val": val, "test": list(range(10000))}, root)
+    write_split("cifar100", {"train": keep, "val": val, "test": list(range(50_000, 60_000))}, root)
 
 
 def tiny_imagenet(root: Path, manifest: dict) -> None:
@@ -92,12 +95,22 @@ def oxford_pet(root: Path) -> None:
         OxfordIIITPet(
             str(root / "oxford_pet"), split=split, target_types="segmentation", download=True
         )
-    # Indices follow the line order of the official list files, as torchvision reads them.
+    # Indices point into the pool: trainval.txt then test.txt, in file line order.
     ann = root / "oxford_pet" / "oxford-iiit-pet" / "annotations"
     trainval = [line.split() for line in (ann / "trainval.txt").read_text().splitlines()]
-    n_test = len((ann / "test.txt").read_text().splitlines())
+    test = [line.split() for line in (ann / "test.txt").read_text().splitlines()]
     keep, val = stratified([int(row[1]) for row in trainval], 0.1)
-    write_split("oxford_pet", {"train": keep, "val": val, "test": list(range(n_test))}, root)
+    n = len(trainval)
+    write_split(
+        "oxford_pet",
+        {
+            "files": [row[0] for row in trainval + test],
+            "train": keep,
+            "val": val,
+            "test": list(range(n, n + len(test))),
+        },
+        root,
+    )
 
 
 def eurosat(root: Path, manifest: dict) -> None:
@@ -147,7 +160,10 @@ def main() -> None:
         eurosat(root, manifest)
     finally:
         manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
-    logger.info(f"done; splits in {root / 'splits'}")
+    for name in POOLS:
+        logger.info(f"decoding {name} into {root / 'cache'}")
+        build_cache(name, root)
+    logger.info(f"done; splits in {root / 'splits'}, arrays in {root / 'cache'}")
 
 
 if __name__ == "__main__":
