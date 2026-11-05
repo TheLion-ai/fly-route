@@ -1,14 +1,17 @@
 """Connectome metrics of one trained network: the run record's ``connectome`` entry.
 
 SPEC.md sections 11.2 to 11.5 and 11.7, with the frozen settings of `ConnectomeCfg`
-(configs/connectome.yaml). What runs for which arm:
+(configs/connectome.yaml). Two graphs of the same model (`flyprior.connectome.graph`):
 
-- Every arm: the weight graph (unsigned and signed), theta calibrated so the mean layer of
-  the first post-stem block is ``calibration_target_layer``, the FF/lateral/FB share and
-  per-class inhibitory fractions, all again at theta times each ``theta_sensitivity``
-  factor (A3 reads A-free).
-- Principle C arms (several input groups): barcodes on the feedforward-trimmed graph,
-  effective channels per block (C2), Ward pathway classes, like-to-like (C3).
+- The block-level graph (decided 4 Nov): channels between blocks, each block one edge set
+  of summed path weights. Every arm: theta calibrated so the mean layer of the first
+  post-stem block's output channels (A: the stage-1 state) is ``calibration_target_layer``,
+  then the FF/lateral/FB ``share`` and per-class ``inhibitory_fraction`` (A3 reads A-free).
+- The per-channel graph, calibrated on its own (first post-stem block, hidden and output
+  channels): a supplementary ``share_unit_graph`` for every arm, and for Principle C arms
+  (several input groups) barcodes on the feedforward-trimmed graph, effective channels per
+  block (C2), Ward pathway classes, like-to-like (C3).
+- Everything layer-dependent again at theta times each ``theta_sensitivity`` factor.
 - MultiRes arms (B-fly, B-shuffle): effective receptive fields (B2).
 
 Conventions beyond SPEC (each is stated in the output where it matters):
@@ -27,8 +30,9 @@ Conventions beyond SPEC (each is stated in the output where it matters):
   block depth, the mean over the units of the blocks at that depth (one block per depth
   in single-path networks such as C-dense-early; parallel towers are pooled otherwise).
   ``eff_channels_blocks`` names the blocks behind each point.
-- Like-to-like shuffles within (source module, target module), with the run seed and the
-  default bootstrap of `liketolike.like_to_like` (1000 resamples, 95% interval).
+- Like-to-like shuffles within (source module, target module), with the run seed,
+  ``liketolike_shuffles`` shuffles and ``liketolike_bootstrap`` resamples; the interval is
+  95% (the code default of `liketolike.like_to_like`).
 """
 
 import numpy as np
@@ -44,12 +48,12 @@ from flyprior.connectome.flow import (
     inhibitory_fractions,
     inprop,
 )
-from flyprior.connectome.graph import WeightGraph, build_weight_graph
+from flyprior.connectome.graph import WeightGraph, block_level, build_weight_graph
 from flyprior.connectome.liketolike import like_to_like
 from flyprior.models.principle_b import MultiRes
-from flyprior.util.config import RunCfg
+from flyprior.util.config import ConnectomeCfg, RunCfg
 
-VERSION = 1
+VERSION = 2
 THETA_LO, THETA_HI = 1e-4, 1.0
 SENSITIVITY_KEYS = {0.5: "half", 2.0: "double"}
 
@@ -93,7 +97,7 @@ def _eff_curve(G: WeightGraph, n_eff: np.ndarray) -> tuple[list[float], list[dic
     return curve, where
 
 
-def _barcode_metrics(G: WeightGraph, P, layers, cc, seed: int) -> dict:
+def _barcode_metrics(G: WeightGraph, P, layers, cc: ConnectomeCfg, seed: int) -> dict:
     inputs = G.input_nodes
     # Input bands are pure sources upstream of the stem; the flow puts them at layer 0 only
     # because they are seeds. For trimming they sit at -1, so their edges count as forward.
@@ -108,7 +112,14 @@ def _barcode_metrics(G: WeightGraph, P, layers, cc, seed: int) -> dict:
     classes = bc.pathway_classes(B[ok], k=cc.ward_k)
     node_class = np.full(G.n_nodes, -1)
     node_class[ok] = classes
-    l2l = like_to_like(T, B, G.module, n_shuffle=cc.liketolike_shuffles, seed=seed)
+    l2l = like_to_like(
+        T,
+        B,
+        G.module,
+        n_boot=cc.liketolike_bootstrap,
+        n_shuffle=cc.liketolike_shuffles,
+        seed=seed,
+    )
     curve, where = _eff_curve(G, n_eff)
     return {
         "eff_channels_by_block": curve,
@@ -117,7 +128,7 @@ def _barcode_metrics(G: WeightGraph, P, layers, cc, seed: int) -> dict:
             "k": cc.ward_k,
             "groups": [str(g) for g in labels],
             "sizes": np.bincount(classes, minlength=cc.ward_k + 1)[1:].tolist(),
-            "labels": node_class.tolist(),  # per graph node, -1 = no barcode
+            "labels": node_class.tolist(),  # per per-channel graph node, -1 = no barcode
         },
         "like_to_like": {
             "r": l2l.r,
@@ -131,14 +142,33 @@ def _barcode_metrics(G: WeightGraph, P, layers, cc, seed: int) -> dict:
     }
 
 
-def _at_theta(G, P, Ps, theta, cc, seed, barcodes: bool) -> dict:
-    layers = flow_layers(P, G.seeds, theta, cc.flow_max_steps, cc.flow_tol)
+def _calibrate(G: WeightGraph, P, cc: ConnectomeCfg) -> float:
+    calib = G.calibration
+    return calibrate_theta(
+        P,
+        G.seeds,
+        lambda layers: float(layers[calib].mean()),
+        cc.calibration_target_layer,
+        lo=THETA_LO,
+        hi=THETA_HI,
+        n_steps=cc.flow_max_steps,
+        tol=cc.flow_tol,
+        ftol=cc.flow_tol,
+    )
+
+
+def _layers(G: WeightGraph, P, theta: float, cc: ConnectomeCfg) -> np.ndarray:
+    return flow_layers(P, G.seeds, theta, cc.flow_max_steps, cc.flow_tol)
+
+
+def _block_metrics(B: WeightGraph, P, Ps, theta: float, cc: ConnectomeCfg) -> dict:
+    layers = _layers(B, P, theta, cc)
     # Edges leaving the input bands are left out: the fly matrix has no edges from
     # photoreceptors R1-R6 into its seeds either.
-    network = G.kind != "input"
-    out = {
+    network = B.kind != "input"
+    return {
         "theta": float(theta),
-        "calibration_layer": float(layers[G.calibration].mean()),
+        "calibration_layer": float(layers[B.calibration].mean()),
         "unreached": int((layers >= cc.flow_max_steps).sum()),
         "share": class_shares(P, layers, cc.edge_class_margin, source_mask=network),
         "inhibitory_fraction": {  # null for a class without edges (e.g. fb in A-ff)
@@ -147,7 +177,18 @@ def _at_theta(G, P, Ps, theta, cc, seed, barcodes: bool) -> dict:
                 Ps, layers, cc.edge_class_margin, source_mask=network
             ).items()
         },
-        "layer_by_block": _by_block(G, layers),
+        "layer_by_block": _by_block(B, layers),
+    }
+
+
+def _unit_metrics(G: WeightGraph, P, theta: float, cc, seed: int, barcodes: bool) -> dict:
+    layers = _layers(G, P, theta, cc)
+    out = {
+        "theta_unit_graph": float(theta),
+        "calibration_layer_unit_graph": float(layers[G.calibration].mean()),
+        "share_unit_graph": class_shares(
+            P, layers, cc.edge_class_margin, source_mask=G.kind != "input"
+        ),
     }
     if barcodes:
         out.update(_barcode_metrics(G, P, layers, cc, seed))
@@ -164,25 +205,19 @@ def analyze(model: nn.Module, cfg: RunCfg, erf_images: torch.Tensor | None = Non
     groups = input_groups(cfg)
     G = build_weight_graph(model, groups, False, cc.identity_edge_weight, cc.fold_batchnorm)
     Gs = build_weight_graph(model, groups, True, cc.identity_edge_weight, cc.fold_batchnorm)
-    P, Ps = inprop(G.W), inprop(Gs.W)
-    calib = G.calibration
-    theta = calibrate_theta(
-        P,
-        G.seeds,
-        lambda layers: float(layers[calib].mean()),
-        cc.calibration_target_layer,
-        lo=THETA_LO,
-        hi=THETA_HI,
-        n_steps=cc.flow_max_steps,
-        tol=cc.flow_tol,
-        ftol=cc.flow_tol,
-    )
+    B, Bs = block_level(G), block_level(G, signs_from=Gs)
+    P, Pb, Pbs = inprop(G.W), inprop(B.W), inprop(Bs.W)
+    theta_b, theta_u = _calibrate(B, Pb, cc), _calibrate(G, P, cc)
     barcodes = cfg.principle == "C"
-    main = _at_theta(G, P, Ps, theta, cc, cfg.seed, barcodes)
-    sensitivity = {
-        SENSITIVITY_KEYS.get(f, f"x{f:g}"): _at_theta(G, P, Ps, theta * f, cc, cfg.seed, barcodes)
-        for f in cc.theta_sensitivity
-    }
+
+    def at(factor: float) -> dict:
+        return {
+            **_block_metrics(B, Pb, Pbs, theta_b * factor, cc),
+            **_unit_metrics(G, P, theta_u * factor, cc, cfg.seed, barcodes),
+        }
+
+    main = at(1.0)
+    sensitivity = {SENSITIVITY_KEYS.get(f, f"x{f:g}"): at(f) for f in cc.theta_sensitivity}
     for entry in sensitivity.values():
         entry.get("pathway_classes", {}).pop("labels", None)  # labels at theta only
 
@@ -197,13 +232,15 @@ def analyze(model: nn.Module, cfg: RunCfg, erf_images: torch.Tensor | None = Non
         "graph": {
             "n_nodes": G.n_nodes,
             "n_edges": int(G.W.nnz),
+            "block_n_nodes": B.n_nodes,
+            "block_n_edges": int(B.W.nnz),
             "n_seeds": int(G.seeds.sum()),
-            "n_calibration": int(calib.sum()),
             "input_groups": groups,
             "identity_edge_weight": cc.identity_edge_weight,
             "fold_batchnorm": cc.fold_batchnorm,
             "seeds": "input and stem nodes",
-            "calibration": "first post-stem block, hidden and output channels",
+            "calibration": "first post-stem block: output channels (block graph); "
+            "hidden and output channels (unit graph)",
         },
         "flow": {
             "n_steps": cc.flow_max_steps,
@@ -212,8 +249,8 @@ def analyze(model: nn.Module, cfg: RunCfg, erf_images: torch.Tensor | None = Non
             "target_layer": cc.calibration_target_layer,
             "layers": "per node",
         },
+        "share_graph": "block",
         "share_weight": "normalized graph (inprop), edges leaving input bands excluded",
-        "theta": main.pop("theta"),
         **main,
         "theta_sensitivity": sensitivity,
         "eff_channels_by_block": main.get("eff_channels_by_block"),

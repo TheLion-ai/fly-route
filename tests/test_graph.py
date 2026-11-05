@@ -4,8 +4,18 @@ import scipy.sparse as sp
 import torch
 from torch import nn
 
-from flyprior.connectome.flow import FB, edge_classes, flow_layers, inprop
-from flyprior.connectome.graph import _Builder, build_weight_graph, input_labels
+from flyprior.connectome.analysis import input_groups
+from flyprior.connectome.flow import (
+    FB,
+    FF,
+    LAT,
+    calibrate_theta,
+    class_shares,
+    edge_classes,
+    flow_layers,
+    inprop,
+)
+from flyprior.connectome.graph import _Builder, block_level, build_weight_graph, input_labels
 from flyprior.models.backbone import PlainNet
 from flyprior.models.gates import ADD
 from flyprior.models.principle_a import PrincipleA
@@ -217,3 +227,75 @@ def test_pure_towers_unreachable_from_the_bottleneck():
         stem = ids(G, f"stage1.{g}.0")
         readers = np.flatnonzero(G.W[:, stem].getnnz(axis=1))
         assert readers.tolist() == sorted(idx)
+
+
+def test_block_level_sums_path_products():
+    m = plain()
+    G = build_weight_graph(m, RGB, identity_weight=0.5)
+    W = G.W.toarray()
+    B = block_level(G)
+    keep = np.flatnonzero(G.between)
+    assert set(G.module[~G.between]) == {f"body.stages.{i}.0.body.0" for i in range(3)}
+    Wb = B.W.toarray()
+    stem, out = ids(G, "body.stem"), ids(G, "body.stages.0.0")
+    hidden = ids(G, "body.stages.0.0.body.0")
+    k_stem, k_out = (np.searchsorted(keep, x) for x in (stem, out))
+    # One internal layer: identity plus stem -> hidden -> output path products.
+    expected = W[np.ix_(stem, out)] + W[np.ix_(stem, hidden)] @ W[np.ix_(hidden, out)]
+    np.testing.assert_allclose(Wb[np.ix_(k_stem, k_out)], expected)
+    assert (B.kind == "head").sum() == 5 and B.calibration.sum() == out.size
+    # Signed: unsigned magnitudes, sign of the summed signed paths.
+    Gs = build_weight_graph(m, RGB, signed=True, identity_weight=0.5)
+    np.testing.assert_allclose(abs(block_level(G, signs_from=Gs).W).toarray(), Wb)
+    with pytest.raises(ValueError, match="unsigned"):
+        block_level(Gs)
+
+
+def block_flow(arm: str, seed: int = 0):
+    """Block graph, calibrated layers and network shares of an untrained arm."""
+    cfg = to_run_cfg(compose(arm, seed))
+    m = build_model(cfg).eval()
+    B = block_level(build_weight_graph(m, input_groups(cfg)))
+    P = inprop(B.W)
+    theta = calibrate_theta(
+        P, B.seeds, lambda L: L[B.calibration].mean(), 1.0, lo=1e-4, n_steps=64, ftol=1e-6
+    )
+    layers = flow_layers(P, B.seeds, theta, n_steps=64)
+    return m, B, layers, class_shares(P, layers, source_mask=B.kind != "input")
+
+
+def test_block_graph_labels_principle_a_blocks_by_kind():
+    _, B, layers, share = block_flow("A-fly")
+    for s in range(3):
+        assert layers[ids(B, f"state.{s}")] == pytest.approx(s + 1, abs=0.25)
+    rows, cols, _, cls = edge_classes(B.W, layers)
+    src, dst = B.module[rows], B.module[cols]
+    expect = {("stem", "state.0"): FF}
+    for s in range(3):
+        expect[(f"state.{s}", f"state.{s}")] = LAT
+        if s < 2:
+            expect[(f"state.{s}", f"state.{s + 1}")] = FF
+            expect[(f"state.{s + 1}", f"state.{s}")] = FB
+    for (a, b), c in expect.items():
+        sel = (src == a) & (dst == b)
+        assert sel.any() and (cls[sel] == c).all(), (a, b)
+    assert all(v > 0.05 for v in share.values())
+    _, _, _, share_ff = block_flow("A-ff")
+    assert share_ff["fb"] == 0 and share_ff["lat"] == 0
+
+
+@pytest.mark.parametrize("seed", [0, 2])
+def test_a_null_shares_follow_its_permuted_allocation(seed):
+    fly, _, _, fly_share = block_flow("A-fly")
+    null, _, _, null_share = block_flow("A-null", seed)
+    for k, a, b in zip(("ff", "lat", "fb"), fly.kind_split(), null.kind_split(), strict=True):
+        if abs(b - a) > 0.1:  # allocation moved by more than ten points
+            assert np.sign(null_share[k] - fly_share[k]) == np.sign(b - a), k
+
+
+@pytest.mark.parametrize("arm", ["A-free", "B-fly", "B-shuffle", "B-null", "C-fly", "C-dense-late"])
+def test_block_graph_builds_and_calibrates(arm):
+    _, B, layers, share = block_flow(arm)
+    assert B.between.all() and B.calibration.any()
+    assert layers[B.calibration].mean() == pytest.approx(1.0, abs=1e-5)
+    assert (layers < 64).all() and sum(share.values()) == pytest.approx(1.0)

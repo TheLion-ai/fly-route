@@ -11,3 +11,4 @@ connectome:
   erf_images: 256
   ward_k: 9
   liketolike_shuffles: 200
+  liketolike_bootstrap: 1000     # resamples over edges for the CI on r (95% in code)

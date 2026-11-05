@@ -78,6 +78,7 @@ class ConnectomeCfg:
     erf_images: int
     ward_k: int
     liketolike_shuffles: int
+    liketolike_bootstrap: int
 
 
 @dataclass(frozen=True)

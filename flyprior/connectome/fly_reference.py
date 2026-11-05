@@ -14,4 +14,6 @@ FLY = dict(
     n_input_channels=8,
     n_pathway_classes=9,
     t4_saturation_fraction=0.10,
+    rf_spread_per_class=10,  # receptive-field size spreads more than 10x within a class
+    processing_layers=3,  # processing layers in the optic lobe; sets the backbone depth
 )

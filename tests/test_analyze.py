@@ -56,8 +56,15 @@ def test_analyze_writes_the_connectome_field(fake_data, tmp_path, arm):
     assert set(c["theta_sensitivity"]) == {"half", "double"}
     assert c["theta_sensitivity"]["half"]["theta"] == pytest.approx(c["theta"] / 2)
     assert c["share_weight"].startswith("normalized graph")
+    assert c["share_graph"] == "block"
+    assert sum(c["share_unit_graph"].values()) == pytest.approx(1)
+    assert c["calibration_layer_unit_graph"] == pytest.approx(1.0, abs=1e-5)
+    half = c["theta_sensitivity"]["half"]
+    assert half["theta_unit_graph"] == pytest.approx(c["theta_unit_graph"] / 2)
+    assert c["graph"]["block_n_nodes"] < c["graph"]["n_nodes"]
     # The fields flyprior.stats.verdict reads (SPEC appendix B).
     if arm == "A-fly":
+        assert all(v > 0 for v in c["share"].values())  # block graph: all three classes
         verdict.within_10_points_of_fly_share_and_fb_more_inhibitory_than_lateral(
             {"share": [c["share"]] * 2, "inhibitory_fraction": [c["inhibitory_fraction"]] * 2}
         )

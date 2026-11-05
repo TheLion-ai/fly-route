@@ -46,6 +46,18 @@ read the input; for MultiRes also the stride-2 convolutions that open the lower 
 `calibration` marks the channels of the first post-stem block (hidden and output nodes;
 for multi-tower models the first block of every tower): SPEC section 20 item 13 sets the
 mean layer of these to 1.0.
+
+Block-level graph
+-----------------
+`block_level(G)` keeps only the channels between blocks (`between`): input bands, stems,
+ConvBlock outputs (for Principle A the states h_s, where the FF, lateral and feedback
+blocks write), Exchange outputs, the C bottleneck, the head. Block-internal nodes (ConvBlock
+hidden channels, Exchange stride-2 intermediates, Principle A's lateral and feedback block
+outputs) are eliminated: each edge u -> v between kept nodes weighs the sum over paths
+through internal nodes of the product of edge weights, residual identity and gate
+pass-through included. So lateral block s gives edges h_s -> h_s and feedback block s
+edges from the fb slice of h_{s+1} to h_s. The FF/lateral/feedback share and the
+inhibitory fractions are measured on this graph (decided 4 Nov).
 """
 
 from collections import Counter
@@ -63,7 +75,7 @@ from flyprior.models.principle_a import PrincipleA
 from flyprior.models.principle_b import Exchange, MultiRes
 from flyprior.models.principle_c import GROUP_NAMES, BandTowers, LateFusion
 
-META = ("module", "block", "channel", "depth", "stage", "group", "kind")
+META = ("module", "block", "channel", "depth", "stage", "group", "kind", "between")
 
 
 @dataclass(frozen=True)
@@ -77,6 +89,7 @@ class WeightGraph:
     stage: np.ndarray  # 0 input and stem, 1..3 stages, 4 head
     group: np.ndarray  # input group, resolution group (B), tower (C), else ""
     kind: np.ndarray  # input, stem, head; A: ff, lat, fb, state; C: bottleneck; else ""
+    between: np.ndarray  # bool, node lies between blocks (kept by `block_level`)
     seeds: np.ndarray  # bool, layer-0 nodes of the flow model
     calibration: np.ndarray  # bool, first post-stem block
 
@@ -126,7 +139,7 @@ class _Builder:
         self.edges: list[Pending] = []  # src and dst are node ids here
         self.used: Counter = Counter()
 
-    def alloc(self, n: int, *, module, depth, block=None, stage=0, group="", kind=""):
+    def alloc(self, n: int, *, module, depth, block=None, stage=0, group="", kind="", between=True):
         ids = np.arange(self.n, self.n + n)
         self.n += n
         values = {
@@ -136,6 +149,7 @@ class _Builder:
             "stage": stage,
             "group": group,
             "kind": kind,
+            "between": between,
         }
         for k, v in values.items():
             self.meta[k].extend([v] * n)
@@ -221,8 +235,9 @@ def _conv_block(b: _Builder, blk: ConvBlock, x: np.ndarray, name: str, **meta) -
     """Hidden nodes of a ConvBlock emitted; returns its output (last conv + shortcut)."""
     h = x
     layers = list(blk.body)
+    inner = {**meta, "between": False}
     for i, layer in enumerate(layers[:-1]):
-        h = b.emit(b.conv(h, layer[0], layer[1]), module=f"{name}.body.{i}", block=name, **meta)
+        h = b.emit(b.conv(h, layer[0], layer[1]), module=f"{name}.body.{i}", block=name, **inner)
     last = b.conv(h, layers[-1][0], layers[-1][1])
     short = b.identity(x) if isinstance(blk.shortcut, nn.Identity) else b.conv(x, blk.shortcut)
     return _cat(last, short)
@@ -274,15 +289,16 @@ def _principle_a(b: _Builder, m: PrincipleA, x: np.ndarray):
         into.append([p])
         if calib is None:
             calib = np.concatenate([np.arange(start, b.n - w[s]), state[0]])
+    # Lateral and feedback block outputs are inside the block's path into the state.
     for s in range(3):
-        out = _block(b, m.lat[s], state[s], f"lat.{s}", stage=s + 1, kind="lat")
+        out = _block(b, m.lat[s], state[s], f"lat.{s}", stage=s + 1, kind="lat", between=False)
         gate = m.lat_gate[s] if m.lat_gate is not None else None
         into[s].append(b.identity(out, _gate_sign(gate, out.size)))
     for s in range(2):
         above = state[s + 1]
         if fb[s + 1]:
             above = above[above.size - fb[s + 1] :]
-        out = _block(b, m.fb[s], above, f"fb.{s}", stage=s + 1, kind="fb")
+        out = _block(b, m.fb[s], above, f"fb.{s}", stage=s + 1, kind="fb", between=False)
         gate = m.fb_gate[s] if m.fb_gate is not None else None
         into[s].append(b.identity(out, _gate_sign(gate, out.size)))
     for s in range(3):
@@ -307,6 +323,7 @@ def _exchange(b: _Builder, ex: Exchange, xs: list[np.ndarray], name: str, stage:
                         block=name,
                         stage=stage,
                         group=str(j),
+                        between=False,
                     )
                 parts.append(b.conv(h, path[-1][0], path[-1][1]))
         out.append(
@@ -448,3 +465,41 @@ def build_weight_graph(
     if missing or sum(b.used.values()) != len(layers):
         raise RuntimeError(f"builder for {type(model).__name__} out of step with the model")
     return b.graph(signed, seeds, calib)
+
+
+def _eliminate(W: sp.spmatrix, keep: np.ndarray, drop: np.ndarray) -> sp.csr_matrix:
+    """Edges between kept nodes, summed over all paths through dropped (acyclic) nodes."""
+    W = sp.csr_matrix(W)
+    out = W[keep][:, keep]
+    X, Y, Z = W[keep][:, drop], W[drop][:, keep], W[drop][:, drop]
+    for _ in range(drop.size + 1):
+        if X.nnz == 0:
+            return out.tocsr()
+        out = out + X @ Y
+        X = X @ Z
+    raise ValueError("block-internal nodes form a cycle")
+
+
+def block_level(G: WeightGraph, signs_from: WeightGraph | None = None) -> WeightGraph:
+    """The block-level graph of an unsigned per-channel graph (module docstring).
+
+    With `signs_from`, the signed per-channel graph of the same model, the result is
+    signed: every edge keeps the unsigned path-sum magnitude and takes the sign of the
+    summed signed path weight (gate signs included).
+    """
+    if G.signed:
+        raise ValueError("pass the unsigned graph; signs come from `signs_from`")
+    keep, drop = np.flatnonzero(G.between), np.flatnonzero(~G.between)
+    W = _eliminate(G.W, keep, drop)
+    if signs_from is not None:
+        coo = W.tocoo()
+        s = np.asarray(_eliminate(signs_from.W, keep, drop)[coo.row, coo.col]).ravel()
+        W = sp.csr_matrix((np.where(s < 0, -coo.data, coo.data), (coo.row, coo.col)), shape=W.shape)
+    W.eliminate_zeros()
+    return WeightGraph(
+        W=W,
+        signed=signs_from is not None,
+        seeds=G.seeds[keep],
+        calibration=G.calibration[keep],
+        **{k: getattr(G, k)[keep] for k in META},
+    )
