@@ -210,10 +210,12 @@ Everything below is in `configs/harness.yaml` and is shared by every arm. Nothin
 `flyprior.budget.match.match(config) -> matched_config`:
 
 1. Load the target arm's matched config and measure its (params, flops).
-2. Enumerate the candidate's `match.knobs` grid. Instantiate each candidate on the meta device for params, on CPU for FLOPs, and measure.
-3. Pick the candidate minimizing `max(|Δparams|, |Δflops|)` over the dimensions listed in `match.on`.
+2. Search the candidate's `match.knobs`. Models are built and run on the meta device (shapes only) for both params and FLOPs. Because params and FLOPs grow with `base_width`, the search binary-searches `base_width` for each combination of the other knobs and measures every width between the crossings of the matched dimensions; this finds the same optimum as enumerating the grid (changed 4 Nov). Arms with `match.per_seed` (A-null, B-shuffle) are matched per seed, because their random structure changes the budget.
+3. Pick the candidate minimizing `max(|Δparams|, |Δflops|)` over the dimensions listed in `match.dims`.
 4. If the best candidate exceeds `match.tol` (0.03) on any listed dimension, raise `MatchError` with the three closest candidates in the message.
-5. Write `configs/matched/<principle>/<arm>.matched.yaml` with the chosen knob values and the measured numbers.
+5. Write `configs/matched/<arm>.yaml` with the chosen knob values and the measured numbers (`scripts/check_match.py --rematch`).
+
+Knobs (4 Nov, `docs/decisions.md`): `base_width` everywhere; `blocks_per_stage` for the plain, multi-resolution and late-fusion arms; the stage width ratio `width_ratio` (stage widths C, rC, r²C; fly arms keep r = 2) for A-null, A-free, C-dense-early and C-dense-late, without which no candidate met ±3% on both dimensions.
 
 `scripts/check_match.py --principle A` re-measures every matched config and prints a table (arm, params, flops, Δ vs target). It exits non-zero if any arm is out of tolerance. `scripts/train.py` and `scripts/run_grid.py` call it first.
 
