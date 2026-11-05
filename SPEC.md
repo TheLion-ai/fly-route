@@ -147,7 +147,7 @@ Augmentation lives in `flyprior/data/transforms.py` and is identical across arms
 | swir | B11, B12 | 11, 12 |
 | coastal_atmos | B01, B09, B10 | 0, 9, 10 |
 
-The tensor indices above assume B8A sits after B08. TorchGeo lists B8A last (indices nir 7, 12; swir 10, 11; coastal_atmos 0, 8, 9). `group_eurosat_bands.py` decides the order from the data (the 60 m bands B01, B09, B10 are the three smoothest) and stops if neither order fits; the indices in `groups.json` are the ones the code uses.
+The tensor indices above assume B8A sits after B08. TorchGeo lists B8A last (indices nir 7, 12; swir 10, 11; coastal_atmos 0, 8, 9). `group_eurosat_bands.py` decides the order from the data (the 60 m bands B01, B09, B10 are the three smoothest) and stops if neither order fits; the indices in `groups.json` are the ones the code uses. Checked 4 Nov on sampled images: the files use TorchGeo's order (`docs/decisions.md`).
 
 The script also computes, on the train split, each group's mean absolute Pearson correlation with all bands outside the group and writes it to `groups.json`. Principle C uses that number to choose which two groups stay channel-pure (section 10, section 20 item 10).
 

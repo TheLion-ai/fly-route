@@ -42,7 +42,9 @@ Default kept: a non-identity permutation of the (45, 43, 12) shares across the t
 
 ### EuroSAT band order (SPEC section 5.1 check), open
 
-SPEC section 5.1 places B8A after B08; TorchGeo's loader lists B8A last. These give different tensor indices for nir, swir and coastal_atmos. `scripts/group_eurosat_bands.py` decides from the data: the 60 m bands (B01, B09, B10) are the three smoothest, and their positions differ between the two orders. It stops if neither order fits. Result to be recorded here after the script runs on the downloaded data.
+SPEC section 5.1 places B8A after B08; TorchGeo's loader lists B8A last. These give different tensor indices for nir, swir and coastal_atmos. `scripts/group_eurosat_bands.py` decides from the data: the 60 m bands (B01, B09, B10) are the three smoothest, and their positions differ between the two orders. It stops if neither order fits.
+
+Result (4 Nov), from 30 images fetched by HTTP range from the pinned zip: median roughness puts file indices 0, 8, 9 at 0.08 to 0.11 (60 m), 4 to 6 and 10 to 12 at 0.16 to 0.18 (20 m), and 1 to 3 and 7 at 0.33 to 0.37 (10 m). All 13 positions match TorchGeo's order (B8A last) and contradict SPEC 5.1's. Group indices are therefore visible 1, 2, 3; red_edge 4, 5, 6; nir 7, 12; swir 10, 11; coastal_atmos 0, 8, 9. The provisional `configs/eurosat_groups.yaml` now uses them; the script re-checks on the full train split and writes the pure pair. The zip's directory also confirmed the layout `download_data.py` expects: 27,000 TIFFs in 10 class folders.
 
 ### Environment
 
