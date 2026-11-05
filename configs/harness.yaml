@@ -1,0 +1,22 @@
+# Shared by every arm of every principle (SPEC section 6.2). Never overridden per arm.
+train:
+  optimizer: sgd
+  momentum: 0.9
+  nesterov: false
+  weight_decay: 5.0e-4        # not applied to BatchNorm, biases, or gate floors (1-d params)
+  warmup_epochs: 5
+  label_smoothing: 0.1
+  batch_size: 128
+  eval_batch_size: 512
+  grad_clip: 5.0
+  timesteps: 3
+  bf16: true
+  checkpoint_every: 10
+  epochs: {cifar100: 200, tiny_imagenet: 100, eurosat: 100}
+  lr_grid: [0.05, 0.1, 0.2]
+  lr: {}                      # filled by harness.lr.yaml (scripts/sweep_lr.py)
+
+seg:                          # Pet fine-tune of B arms (SPEC section 6.4, item 8)
+  epochs: 20
+  lr_scale: 0.1
+  warmup_epochs: 1

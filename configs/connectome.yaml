@@ -1,0 +1,13 @@
+# Analysis settings (SPEC section 20 items 12, 13, 14, 20). Frozen with the design.
+connectome:
+  identity_edge_weight: 1.0      # residual, pooling, resampling, gate pass-through edges
+  fold_batchnorm: true           # incoming edges scaled by |gamma| / sqrt(var + eps)
+  calibration_target_layer: 1.0  # mean layer of the first post-stem block
+  theta_sensitivity: [0.5, 2.0]
+  edge_class_margin: 0.5
+  flow_tol: 1.0e-6
+  flow_max_steps: 64
+  erf_mass: 0.95
+  erf_images: 256
+  ward_k: 9
+  liketolike_shuffles: 200

@@ -1,0 +1,19 @@
+# @package _global_
+defaults:
+  - _self_
+  - optional /matched: B-shuffle
+arm: B-shuffle
+principle: B
+dataset: tiny_imagenet
+model:
+  type: multires
+  base_width: 12
+  blocks_per_stage: 1
+  shuffle: true               # channel vector permuted across resolutions per seed
+match:
+  target: B-fly
+  dims: [flops]               # params cannot match too (decided 4 Nov)
+  per_seed: true
+  knobs:
+    base_width: {min: 2, max: 48, step: 1}
+    blocks_per_stage: {choices: [1, 2, 3]}

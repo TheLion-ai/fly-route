@@ -1,0 +1,17 @@
+# @package _global_
+defaults:
+  - _self_
+  - optional /matched: A-ff
+arm: A-ff
+principle: A
+dataset: cifar100
+model:
+  type: plain
+  base_width: 64
+  blocks_per_stage: 2
+match:
+  target: A-fly
+  dims: [flops]               # parameters cannot match too (item 4)
+  knobs:
+    base_width: {min: 16, max: 240, step: 2}
+    blocks_per_stage: {choices: [1, 2, 3]}

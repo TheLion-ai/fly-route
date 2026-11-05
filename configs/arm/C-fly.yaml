@@ -1,0 +1,13 @@
+# @package _global_
+defaults:
+  - /eurosat_groups
+  - _self_
+arm: C-fly
+principle: C
+dataset: eurosat
+model:
+  type: band_towers
+  base_width: 20
+  blocks_per_stage: 1
+match:
+  target: null

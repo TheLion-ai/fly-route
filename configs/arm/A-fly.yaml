@@ -1,0 +1,14 @@
+# @package _global_
+arm: A-fly
+principle: A
+dataset: cifar100
+model:
+  type: principle_a
+  base_width: 48
+  split: [0.45, 0.43, 0.12]
+  gates: fly                  # 31/69 feedback gate, 50/50 lateral gate
+  fb_inhibitory: 0.69
+  lat_inhibitory: 0.5
+  rho: 0.25
+match:
+  target: null

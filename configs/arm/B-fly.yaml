@@ -1,0 +1,10 @@
+# @package _global_
+arm: B-fly
+principle: B
+dataset: tiny_imagenet
+model:
+  type: multires
+  base_width: 12
+  blocks_per_stage: 1
+match:
+  target: null

@@ -1,0 +1,18 @@
+# @package _global_
+# Written by scripts/check_match.py --rematch. Do not edit by hand.
+model:
+  base_width: 20
+matched:
+  target: C-fly
+  dims:
+  - params
+  - flops
+  tol: 0.03
+  target_budget:
+    params: 1236710
+    flops: 1132142400
+  budget:
+    params: 1236710
+    flops: 1132142400
+    delta_params: 0.0
+    delta_flops: 0.0

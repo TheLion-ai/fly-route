@@ -1,0 +1,17 @@
+# @package _global_
+defaults:
+  - _self_
+  - optional /matched: B-null
+arm: B-null
+principle: B
+dataset: tiny_imagenet
+model:
+  type: plain
+  base_width: 48
+  blocks_per_stage: 2
+match:
+  target: B-fly
+  dims: [flops]               # params cannot match too (decided 4 Nov)
+  knobs:
+    base_width: {min: 4, max: 160, step: 1}
+    blocks_per_stage: {choices: [1, 2, 3]}

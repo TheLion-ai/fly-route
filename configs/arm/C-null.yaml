@@ -1,0 +1,18 @@
+# @package _global_
+defaults:
+  - /eurosat_groups
+  - _self_
+  - optional /matched: C-null
+arm: C-null
+principle: C
+dataset: eurosat
+model:
+  type: band_towers
+  base_width: 20
+  blocks_per_stage: 1
+  random_pure: true           # same pattern, pure pair drawn per seed (rejects C-fly's)
+match:
+  target: C-fly
+  dims: [params, flops]
+  knobs:
+    base_width: {min: 4, max: 64, step: 1}

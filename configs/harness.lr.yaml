@@ -1,0 +1,4 @@
+# One learning rate per dataset, written by scripts/sweep_lr.py from the validation sweep.
+# Empty until the sweeps run; training refuses a dataset with no entry.
+train:
+  lr: {}

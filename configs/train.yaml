@@ -1,0 +1,23 @@
+# Primary config. A run is (arm, seed): python scripts/train.py arm=A-fly seed=0
+# Any other override makes a dev run (results/dev/); see CLAUDE.md.
+defaults:
+  - harness
+  - harness.lr
+  - connectome
+  - arm: ???
+  - _self_
+
+seed: ???
+job: train          # train | sweep | smoke; sweeps and smoke runs are written elsewhere
+post_freeze: false  # set true to run a changed config after the freeze; excluded from tables
+
+wandb:
+  mode: online      # online | offline | disabled
+  project: flyprior
+  entity: null
+
+hydra:
+  run:
+    dir: results/hydra/${arm}-s${seed}-${now:%Y%m%d-%H%M%S}
+  job:
+    chdir: false
