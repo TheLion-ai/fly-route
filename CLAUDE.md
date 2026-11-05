@@ -11,7 +11,7 @@ SPEC.md is the implementation spec. Read the relevant section before touching a 
 1. Pre-registration. `hypotheses.yaml` is the hypothesis table and `hypotheses.lock` is its hash. Never edit `hypotheses.yaml` after the lock exists. If a hypothesis must change, add an entry under `amendments:` with a date and reason, re-run `scripts/preregister.py`, and the paper reports both versions.
 2. Design freeze is opt-in (decided 4 Nov). Until `scripts/freeze.py` writes `configs/frozen.lock` and tags `design-freeze`, nothing is blocked and run records carry `frozen: false`. Once the lock exists it is enforced: no architecture, control, matched config, shared hyperparameter, or analysis-setting changes. `scripts/check_frozen.py` runs at the start of every training entrypoint and refuses a run whose composed config hash differs from the lock, unless `post_freeze=true` is passed; that run carries `post_freeze: true` and is excluded from paper tables. The paper claims a freeze only for runs made under one.
 3. Budget matching. Inside a principle, every arm matches its controls within ±3% in parameters and unrolled FLOPs, except A-ff, B-null and B-shuffle, which match FLOPs only (SPEC.md section 20 item 4; `docs/decisions.md`, 4 Nov). `scripts/check_match.py` runs before every launch and fails the run otherwise. Both numbers appear in every results table.
-4. Test sets are touched once. Test loaders only build with `final=True`, and only `scripts/evaluate_final.py` passes that flag. A run record's `test` field is write-once. Everything else uses the validation split.
+4. Test sets are touched once. Test loaders only build with `final=True`, and only `scripts/evaluate_final.py` (through `flyprior.eval.final`) passes that flag. A run record's `test` field is write-once. Everything else uses the validation split.
 5. No per-arm tuning. One shared learning-rate sweep per dataset on validation, run on the fly arm, then frozen in `configs/harness.lr.yaml`. Optimizer, schedule, augmentation, epochs, batch size, and clipping are identical across arms of a principle and live only in `configs/harness.yaml`.
 6. Nulls are reported. Every row in `hypotheses.yaml` gets a verdict (`support`, `inconclusive`, `null`) from `flyprior.stats.verdict`. Never drop, re-run, re-seed, or re-match a result because of its direction. "Fixing" a null by changing the control is the one thing this project must not do.
 7. Metric fidelity before metrics. The connectome pipeline must reproduce Hoeller's published layer assignments (Spearman ≥ 0.95) and the 45/43/12 split (±2 points) on their public matrix. `scripts/analyze.py` refuses to run without `results/crosscheck/PASS`. If the cross-check fails, fix the pipeline, not the threshold. The design freeze does not wait for the cross-check (decided 4 Nov, `docs/decisions.md`): the analysis settings are frozen in `configs/connectome.yaml`, and later cross-check fixes may change code under `flyprior/connectome/` but not those settings.
@@ -52,13 +52,15 @@ python scripts/group_eurosat_bands.py
 python scripts/fetch_hoeller.py
 python scripts/preregister.py                        writes hypotheses.lock (locked 5 Nov UTC; re-run only after an amendment)
 python scripts/crosscheck.py                         must write results/crosscheck/PASS (3 Nov)
-python scripts/check_match.py --principle A|B|C      matcher report; non-zero exit on failure
+python scripts/check_match.py --principle A|B|C      budget table; non-zero exit on failure
+    [--rematch] [--traces]                           rewrite configs/matched/; per-module FLOP traces
 python scripts/sweep_lr.py --dataset cifar100        writes configs/harness.lr.yaml
 python scripts/smoke.py --principle A --gate_share 0.50,0.69,0.85
 python scripts/freeze.py                             8 Nov: frozen.lock + tag design-freeze
 python scripts/check_frozen.py
 python scripts/run_grid.py --principle A --gpus 0,1  resumable grid; writes results/summary/grid_A.json
 python scripts/train.py arm=A-fly seed=0
+python scripts/seg_finetune.py --run results/runs/B-fly-s0.json   Pet fine-tune (run_grid does it for B)
 python scripts/evaluate_final.py --run results/runs/A-fly-s0.json
 python scripts/analyze.py --run results/runs/A-fly-s0.json
 python scripts/energy.py --arm A-fly

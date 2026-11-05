@@ -16,6 +16,7 @@ a function below taking the per-seed measurements.
 
 import numpy as np
 
+from flyprior.connectome.fly_reference import FLY
 from flyprior.stats.bootstrap import diff, mean_ci
 from flyprior.stats.power import mdd, pooled_sd
 
@@ -79,7 +80,7 @@ def within_10_points_of_fly_share_and_fb_more_inhibitory_than_lateral(m: dict) -
     Support if the seed-mean share is within 10 points of 45/43/12 on every component and
     the feedback-minus-lateral inhibitory fraction has a CI above zero; inconclusive if one
     of the two holds; null if neither."""
-    fly = {"ff": 0.45, "lat": 0.43, "fb": 0.12}
+    fly = dict(zip(("ff", "lat", "fb"), FLY["ff_lat_fb_share"]))
     share = {k: float(np.mean([s[k] for s in m["share"]])) for k in fly}
     near = all(abs(share[k] - fly[k]) <= 0.10 for k in fly)
     gap = [x["fb"] - x["lat"] for x in m["inhibitory_fraction"]]

@@ -92,3 +92,29 @@ One BatchNorm per stage per timestep (time-specific statistics), outside the 45/
 ### Config keys
 
 `match.on` is called `match.dims` because YAML reads a bare `on` as `true`.
+
+### Verdicts for rows with several controls or metrics (interpretation of the locked table)
+
+`hypotheses.yaml` lists several controls per comparison row (A1 and A2: A-null and A-ff; B1: B-null and B-shuffle; C1: three controls) and two metrics joined by "or" for B1 and C1, without saying how they combine. Rule written before any result exists: per control, the best verdict over the row's metrics ("or"); per row, the weakest verdict over its controls, so a row is support only if the fly arm beats every registered control. Per-control and per-metric verdicts are always reported beside the row verdict. Flagged for the user to confirm; changing it after results exist would be a forking path.
+
+### Measurement-row rules (A3, B2, C2, C3)
+
+Named functions in `flyprior/stats/verdict.py`, written before any result exists:
+- A3 (A-free): support if the seed-mean FF/lateral/FB share is within 10 points of 45/43/12 on every component and the feedback-minus-lateral inhibitory fraction has a bootstrap CI above zero; inconclusive if one of the two holds; null if neither.
+- B2 (B-fly and B-shuffle seeds pooled): support if mean(|r unit count| - |r stage|) has a CI above zero; null if the mean is not positive; inconclusive otherwise.
+- C2 (C-dense-early): support if every seed's effective-channel curve never rises after the stem and ends lower than it starts; inconclusive if only the seed-mean curve does; null otherwise.
+- C3 (C-dense-early): a seed passes when r > 0 and its CI lies above zero and above the shuffled control's 97.5th percentile; support if all seeds pass, inconclusive if at least half do, null otherwise.
+The MDD in comparison rows uses the observed pooled seed SD of the two arms; the MDD at the assumed 0.4-point SD is reported beside it.
+
+### Training and data details not fixed by the spec
+
+- LR sweep scored by final-epoch validation top-1. Smoke runs before the sweep use LR 0.1, the middle of the grid. The gate-share smoke runs 20 epochs.
+- Whole splits live on the GPU; batching and augmentation are on device, drawn from a generator seeded by (seed, epoch), so a resumed run reproduces an uninterrupted one (tested). The last incomplete training batch is dropped.
+- Normalization: standard published per-channel statistics for CIFAR-100 and Tiny-ImageNet; Pet uses Tiny-ImageNet's (the backbone was trained on it); EuroSAT per band from the train split. The EuroSAT cache stores raw values as float16.
+- A training step whose gradient norm is not finite is skipped and counted in `nan_events`.
+- Pet fine-tune: plain cross-entropy (no label smoothing), one warm-up epoch, its own data-order seed stream.
+- Weight decay skips every one-dimensional parameter (BatchNorm, biases, divisive-gate floors).
+
+### A-null permutations actually drawn
+
+With one draw per seed, the eight seeds use three of the five non-identity permutations: seeds 0, 5, 7 give shares (45, 12, 43); seeds 1, 3, 4, 6 give (43, 45, 12); seed 2 gives (12, 45, 43) (order FF, lateral, feedback). The other two permutations never occur. This follows the spec (random draw per seed) and is reported, not rebalanced.
