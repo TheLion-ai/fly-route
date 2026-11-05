@@ -63,3 +63,32 @@ User's choice. Nothing is blocked until `scripts/freeze.py` writes `configs/froz
 ### Build order
 
 User's choice: build all code as soon as possible instead of following the daily milestones.
+
+### Budget matching: width-ratio knob for A and C, FLOPs only for B (changes rule 3)
+
+The matcher could not meet +-3% on both params and FLOPs with the spec's width knobs. Measured best misses with width alone: A-free 10%, A-null 3.3 to 15% depending on the permutation (no seed within 3%), C-dense-early 17%, C-dense-late 16%. Width scales params and FLOPs together, so it cannot change an architecture's FLOPs per parameter. User's choices:
+
+- A-null, A-free, C-dense-early, C-dense-late get a second knob, the stage width ratio r (stage widths C, rC, r^2 C; searched 1.3 to 3.0 in steps of 0.05). Fly arms keep r = 2. With it every arm matches both within about 2.2%, all 8 A-null seeds included. Cost: controls also differ from the fly arm in how width grows across stages.
+- B-null and B-shuffle are matched on FLOPs only and report params, like A-ff. No knob can match both: B-fly keeps most channels at the lowest resolution, which is the cheapest place in FLOPs per parameter, so every alternative costs more. Best misses were B-null 56 to 66% (with or without r) and 20 to 600% for all 23 B-shuffle permutations, so the spec's next-permutation fallback cannot help. Pre-registered B1 says "at matched FLOPs" and the proposal leads with accuracy at matched FLOPs. Caveat for the paper: FLOPs-matched B-shuffle permutations that move 8C to full resolution have far fewer params (down to about 1/7 of B-fly's).
+
+The matcher now binary-searches base_width for each combination of the other knobs instead of enumerating the full grid; because params and FLOPs both grow with width, this finds the same optimum. ConvBlock gained an optional inner width (`hidden`) so Principle A can set each connection kind's share; it is still the only block primitive.
+
+### Section 20 item 15: Hoeller data, and how their flow model differs from SPEC 11.2
+
+reiserlab/visualpathways ships no connectivity matrix; their pipeline builds one from neuPrint (token required). `scripts/fetch_hoeller.py` rebuilds it from Janelia's public male-cns v1.0 flat connectome (`gs://flyem-male-cns/v1.0/connectome-data/flat-connectome/`, four feather files pinned by GCS generation and md5) plus, from visualpathways at `23f6ac1`, `TableS1_VPN_in_out_summary.csv` (published per-type layers) and the R7/R8 fill-in edge lists. The rebuilt matrix: 163,992 neurons, 25.1M edges; seed counts match Table S1. One residual type (Lai_R, 46 vs 34 neurons) differs by data source, not pipeline.
+
+The public implementation is followed where it differs from SPEC 11.2's paraphrase (details in `flyprior/connectome/flow.py`): cumulative activation with repeated firing; hitting time not normalized by reached mass; fixed 20-step horizon; non-seed nodes with hitting time below 0.1 count as unreached; per-neuron layers with per-type medians; the 45/43/12 share counts raw synapses over edges leaving optic-lobe neurons; theta fixed at 0.1 (no bisection in their code; `calibrate_theta` is ours, for networks). Barcodes: their trimming keeps edges with 0 < layer difference < 20 and sums 10 path lengths.
+
+Cross-check: PASS. Spearman 0.9986 over 697 right optic-lobe types; shares 45.1 / 42.4 / 12.4 (all within 0.6 points); feedforward 81.4% excitatory and feedback 69.2% inhibitory also reproduce. Verified by re-running independently on 4 Nov. Thresholds unchanged. At theta/2 and 2 theta Spearman is 0.990 and 0.970 (informational). Open for the network side: the share on networks uses the normalized graph, since networks have no synapse counts; to be stated in the paper.
+
+### Section 20 item 10 and C-null
+
+C-null draws its two pure groups at random (rejecting C-fly's pair) and pairs the other three in all three ways, the same construction as C-fly. So C-null has exactly C-fly's budget at every seed.
+
+### Principle A details
+
+One BatchNorm per stage per timestep (time-specific statistics), outside the 45/43/12 split. The kind with the largest share keeps inner width equal to its output width; the other kinds' inner widths are solved to hit the split within one point. Divisive-gate floors count toward the feedback share.
+
+### Config keys
+
+`match.on` is called `match.dims` because YAML reads a bare `on` as `true`.

@@ -1,0 +1,18 @@
+# @package _global_
+# Written by scripts/check_match.py --rematch. Do not edit by hand.
+model:
+  blocks_per_stage: 3
+  base_width: 18
+matched:
+  target: B-fly
+  dims:
+  - flops
+  tol: 0.03
+  target_budget:
+    params: 1198724
+    flops: 408230208
+  budget:
+    params: 358130
+    flops: 412758144
+    delta_params: -0.701240652560556
+    delta_flops: 0.011091624067173393

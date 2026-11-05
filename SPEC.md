@@ -108,7 +108,7 @@ model:
   ...                      # architecture fields, section 8 to 10
 match:
   target: A-fly            # which arm this one is matched to (null for the fly arm)
-  on: [params, flops]      # or [flops] (A-ff only, section 20 item 4)
+  dims: [params, flops]    # or [flops]: A-ff, B-null, B-shuffle (section 20 item 4; decisions.md)
   tol: 0.03
   knobs:                   # search space for the matcher, section 7
     base_width: {min: 16, max: 160, step: 2}
@@ -297,8 +297,8 @@ Every stage holds four resolution groups at 1, 1/2, 1/4, 1/8 of input resolution
 | Arm | Definition | Matched on |
 |---|---|---|
 | B-fly | As above | measured (target) |
-| B-null | Conventional pyramid: one resolution per stage (64 with C', 32 with 2C', 16 with 4C'), `ConvBlock` stacks, stride-2 transitions, GAP head; `SegHead` on stage 3 with 4× bilinear upsample | params, flops |
-| B-shuffle | Four groups per stage as B-fly, but the channel vector (C, 2C, 4C, 8C) is permuted across the four resolutions by a non-identity permutation drawn per seed. The matcher rescales `base_width` and, if needed, `blocks_per_stage` and the exchange-unit width to hit both targets | params, flops |
+| B-null | Conventional pyramid: one resolution per stage (64 with C', 32 with 2C', 16 with 4C'), `ConvBlock` stacks, stride-2 transitions, GAP head; `SegHead` on stage 3 with 4× bilinear upsample | flops (decided 4 Nov) |
+| B-shuffle | Four groups per stage as B-fly, but the channel vector (C, 2C, 4C, 8C) is permuted across the four resolutions by a non-identity permutation drawn per seed. The matcher rescales `base_width` and, if needed, `blocks_per_stage` | flops (decided 4 Nov) |
 
 Some permutations put 8C at full resolution and may not be matchable within 3% on both numbers with the available knobs. The matcher raises `MatchError` in that case; the fallback is to draw the next permutation for that seed and record the substitution. Item 9.
 
@@ -373,6 +373,8 @@ layer(v)  = sum_t t * f_v(t) / sum_t f_v(t)      # mean activation step
 ```
 
 Iterate until every node's activation changes by less than 1e-6 or 64 steps.
+
+The public implementation differs from this description in seven ways and is what the code follows (cumulative activation, 20-step horizon, theta fixed at 0.1 on the fly, raw synapse counts for the fly's share, among others); see `flyprior/connectome/flow.py` and `docs/decisions.md` (4 Nov).
 
 Calibration. `theta` is the only free parameter. The fly calibrated it on T4 so that saturation sits at 10% of input. We calibrate so that the mean layer of the stem's first block's channels is 1.0 (item 13), by bisection on `theta`. Every layer-dependent number is reported at `theta`, `theta/2`, and `2*theta`.
 

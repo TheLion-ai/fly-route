@@ -1,0 +1,452 @@
+# @package _global_
+# Written by scripts/check_match.py --rematch. Do not edit by hand.
+matched:
+  target: A-fly
+  dims:
+  - params
+  - flops
+  tol: 0.03
+  target_budget:
+    params: 1449495
+    flops: 1065960960
+  per_seed:
+    0:
+      knobs:
+        width_ratio: 1.9
+        base_width: 52
+      budget:
+        params: 1452301
+        flops: 1053554144
+        delta_params: 0.0019358466224443686
+        delta_flops: -0.011639090422223343
+      realization:
+        kind_permutation:
+        - 0
+        - 2
+        - 1
+        kind_split:
+        - 0.45083696712626714
+        - 0.11811744465386592
+        - 0.43104558821986694
+        hidden:
+          ff:
+          - 52
+          - 98
+          - 188
+          lat:
+          - 10
+          - 19
+          - 37
+          fb:
+          - 194
+          - 365
+        widths:
+        - 52
+        - 98
+        - 188
+        fb_slice:
+        - 0
+        - 24
+        - 47
+        lat_mask_counts:
+        - add: 23
+          sub: 29
+          div: 0
+        - add: 52
+          sub: 46
+          div: 0
+        - add: 104
+          sub: 84
+          div: 0
+        fb_mask_counts:
+        - add: 23
+          sub: 11
+          div: 18
+        - add: 46
+          sub: 26
+          div: 26
+    1:
+      knobs:
+        width_ratio: 1.95
+        base_width: 43
+      budget:
+        params: 1447477
+        flops: 1089537952
+        delta_params: -0.0013922090107244248
+        delta_flops: 0.02211806331068635
+      realization:
+        kind_permutation:
+        - 1
+        - 0
+        - 2
+        kind_split:
+        - 0.42882903449898596
+        - 0.4520933007652747
+        - 0.11907766473573933
+        hidden:
+          ff:
+          - 55
+          - 108
+          - 211
+          lat:
+          - 43
+          - 84
+          - 164
+          fb:
+          - 60
+          - 116
+        widths:
+        - 43
+        - 84
+        - 164
+        fb_slice:
+        - 0
+        - 21
+        - 41
+        lat_mask_counts:
+        - add: 14
+          sub: 29
+          div: 0
+        - add: 46
+          sub: 38
+          div: 0
+        - add: 65
+          sub: 99
+          div: 0
+        fb_mask_counts:
+        - add: 21
+          sub: 14
+          div: 8
+        - add: 50
+          sub: 14
+          div: 20
+    2:
+      knobs:
+        width_ratio: 1.6
+        base_width: 59
+      budget:
+        params: 1439605
+        flops: 1045721280
+        delta_params: -0.006823065964353102
+        delta_flops: -0.01898726197252102
+      realization:
+        kind_permutation:
+        - 2
+        - 0
+        - 1
+        kind_split:
+        - 0.12101869135197682
+        - 0.44961584049145387
+        - 0.4293654681565693
+        hidden:
+          ff:
+          - 18
+          - 29
+          - 48
+          lat:
+          - 59
+          - 94
+          - 152
+          fb:
+          - 229
+          - 364
+        widths:
+        - 59
+        - 94
+        - 152
+        fb_slice:
+        - 0
+        - 24
+        - 38
+        lat_mask_counts:
+        - add: 31
+          sub: 28
+          div: 0
+        - add: 44
+          sub: 50
+          div: 0
+        - add: 78
+          sub: 74
+          div: 0
+        fb_mask_counts:
+        - add: 32
+          sub: 12
+          div: 15
+        - add: 36
+          sub: 21
+          div: 37
+    3:
+      knobs:
+        width_ratio: 1.95
+        base_width: 43
+      budget:
+        params: 1447478
+        flops: 1089537952
+        delta_params: -0.0013915191152780795
+        delta_flops: 0.02211806331068635
+      realization:
+        kind_permutation:
+        - 1
+        - 0
+        - 2
+        kind_split:
+        - 0.4288287341953872
+        - 0.45209298417000177
+        - 0.11907828163461101
+        hidden:
+          ff:
+          - 55
+          - 108
+          - 211
+          lat:
+          - 43
+          - 84
+          - 164
+          fb:
+          - 60
+          - 116
+        widths:
+        - 43
+        - 84
+        - 164
+        fb_slice:
+        - 0
+        - 21
+        - 41
+        lat_mask_counts:
+        - add: 15
+          sub: 28
+          div: 0
+        - add: 37
+          sub: 47
+          div: 0
+        - add: 91
+          sub: 73
+          div: 0
+        fb_mask_counts:
+        - add: 24
+          sub: 11
+          div: 8
+        - add: 48
+          sub: 15
+          div: 21
+    4:
+      knobs:
+        width_ratio: 1.95
+        base_width: 43
+      budget:
+        params: 1447482
+        flops: 1089537952
+        delta_params: -0.0013887595334926993
+        delta_flops: 0.02211806331068635
+      realization:
+        kind_permutation:
+        - 1
+        - 0
+        - 2
+        kind_split:
+        - 0.42882753298519805
+        - 0.45209171779334434
+        - 0.11908074922145759
+        hidden:
+          ff:
+          - 55
+          - 108
+          - 211
+          lat:
+          - 43
+          - 84
+          - 164
+          fb:
+          - 60
+          - 116
+        widths:
+        - 43
+        - 84
+        - 164
+        fb_slice:
+        - 0
+        - 21
+        - 41
+        lat_mask_counts:
+        - add: 16
+          sub: 27
+          div: 0
+        - add: 48
+          sub: 36
+          div: 0
+        - add: 75
+          sub: 89
+          div: 0
+        fb_mask_counts:
+        - add: 20
+          sub: 9
+          div: 14
+        - add: 40
+          sub: 25
+          div: 19
+    5:
+      knobs:
+        width_ratio: 1.9
+        base_width: 52
+      budget:
+        params: 1452295
+        flops: 1053554144
+        delta_params: 0.0019317072497662979
+        delta_flops: -0.011639090422223343
+      realization:
+        kind_permutation:
+        - 0
+        - 2
+        - 1
+        kind_split:
+        - 0.4508388589364406
+        - 0.11811794030040725
+        - 0.43104320076315217
+        hidden:
+          ff:
+          - 52
+          - 98
+          - 188
+          lat:
+          - 10
+          - 19
+          - 37
+          fb:
+          - 194
+          - 365
+        widths:
+        - 52
+        - 98
+        - 188
+        fb_slice:
+        - 0
+        - 24
+        - 47
+        lat_mask_counts:
+        - add: 26
+          sub: 26
+          div: 0
+        - add: 45
+          sub: 53
+          div: 0
+        - add: 87
+          sub: 101
+          div: 0
+        fb_mask_counts:
+        - add: 32
+          sub: 11
+          div: 9
+        - add: 41
+          sub: 28
+          div: 29
+    6:
+      knobs:
+        width_ratio: 1.95
+        base_width: 43
+      budget:
+        params: 1447484
+        flops: 1089537952
+        delta_params: -0.001387379742600009
+        delta_flops: 0.02211806331068635
+      realization:
+        kind_permutation:
+        - 1
+        - 0
+        - 2
+        kind_split:
+        - 0.42882693238262704
+        - 0.4520910846076761
+        - 0.11908198300969684
+        hidden:
+          ff:
+          - 55
+          - 108
+          - 211
+          lat:
+          - 43
+          - 84
+          - 164
+          fb:
+          - 60
+          - 116
+        widths:
+        - 43
+        - 84
+        - 164
+        fb_slice:
+        - 0
+        - 21
+        - 41
+        lat_mask_counts:
+        - add: 24
+          sub: 19
+          div: 0
+        - add: 34
+          sub: 50
+          div: 0
+        - add: 80
+          sub: 84
+          div: 0
+        fb_mask_counts:
+        - add: 18
+          sub: 15
+          div: 10
+        - add: 44
+          sub: 15
+          div: 25
+    7:
+      knobs:
+        width_ratio: 1.9
+        base_width: 52
+      budget:
+        params: 1452293
+        flops: 1053554144
+        delta_params: 0.0019303274588736076
+        delta_flops: -0.011639090422223343
+      realization:
+        kind_permutation:
+        - 0
+        - 2
+        - 1
+        kind_split:
+        - 0.45083948954335995
+        - 0.11811810551684539
+        - 0.4310424049397947
+        hidden:
+          ff:
+          - 52
+          - 98
+          - 188
+          lat:
+          - 10
+          - 19
+          - 37
+          fb:
+          - 194
+          - 365
+        widths:
+        - 52
+        - 98
+        - 188
+        fb_slice:
+        - 0
+        - 24
+        - 47
+        lat_mask_counts:
+        - add: 32
+          sub: 20
+          div: 0
+        - add: 47
+          sub: 51
+          div: 0
+        - add: 95
+          sub: 93
+          div: 0
+        fb_mask_counts:
+        - add: 23
+          sub: 19
+          div: 10
+        - add: 47
+          sub: 25
+          div: 26

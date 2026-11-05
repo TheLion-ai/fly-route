@@ -1,0 +1,187 @@
+# @package _global_
+# Written by scripts/check_match.py --rematch. Do not edit by hand.
+matched:
+  target: B-fly
+  dims:
+  - flops
+  tol: 0.03
+  target_budget:
+    params: 1198724
+    flops: 408230208
+  per_seed:
+    0:
+      knobs:
+        blocks_per_stage: 2
+        draws: 1
+        base_width: 4
+      budget:
+        params: 326656
+        flops: 419691968
+        delta_params: -0.7274969050423618
+        delta_flops: 0.02807670715049093
+      realization:
+        group_permutation:
+        - 1
+        - 3
+        - 2
+        - 0
+        permutation_draws: 1
+        widths:
+        - 8
+        - 32
+        - 16
+        - 4
+    1:
+      knobs:
+        blocks_per_stage: 1
+        draws: 3
+        base_width: 3
+      budget:
+        params: 149210
+        flops: 407256912
+        delta_params: -0.8755259759544315
+        delta_flops: -0.0023841841709078032
+      realization:
+        group_permutation:
+        - 3
+        - 2
+        - 0
+        - 1
+        permutation_draws: 3
+        widths:
+        - 24
+        - 12
+        - 3
+        - 6
+    2:
+      knobs:
+        blocks_per_stage: 1
+        draws: 2
+        base_width: 6
+      budget:
+        params: 390734
+        flops: 403328160
+        delta_params: -0.6740417310406732
+        delta_flops: -0.012008048164823707
+      realization:
+        group_permutation:
+        - 0
+        - 3
+        - 2
+        - 1
+        permutation_draws: 2
+        widths:
+        - 6
+        - 48
+        - 24
+        - 12
+    3:
+      knobs:
+        blocks_per_stage: 1
+        draws: 3
+        base_width: 3
+      budget:
+        params: 149534
+        flops: 409641552
+        delta_params: -0.8752556885488236
+        delta_flops: 0.00345722578178242
+      realization:
+        group_permutation:
+        - 3
+        - 2
+        - 1
+        - 0
+        permutation_draws: 3
+        widths:
+        - 24
+        - 12
+        - 6
+        - 3
+    4:
+      knobs:
+        blocks_per_stage: 3
+        draws: 3
+        base_width: 6
+      budget:
+        params: 814382
+        flops: 406092960
+        delta_params: -0.3206259322412832
+        delta_flops: -0.0052353989443133025
+      realization:
+        group_permutation:
+        - 0
+        - 1
+        - 3
+        - 2
+        permutation_draws: 3
+        widths:
+        - 6
+        - 12
+        - 48
+        - 24
+    5:
+      knobs:
+        blocks_per_stage: 1
+        draws: 1
+        base_width: 6
+      budget:
+        params: 390734
+        flops: 403328160
+        delta_params: -0.6740417310406732
+        delta_flops: -0.012008048164823707
+      realization:
+        group_permutation:
+        - 0
+        - 3
+        - 2
+        - 1
+        permutation_draws: 1
+        widths:
+        - 6
+        - 48
+        - 24
+        - 12
+    6:
+      knobs:
+        blocks_per_stage: 1
+        draws: 1
+        base_width: 6
+      budget:
+        params: 359564
+        flops: 413392032
+        delta_params: -0.7000443805246245
+        delta_flops: 0.012644394997834164
+      realization:
+        group_permutation:
+        - 2
+        - 0
+        - 1
+        - 3
+        permutation_draws: 1
+        widths:
+        - 24
+        - 6
+        - 12
+        - 48
+    7:
+      knobs:
+        blocks_per_stage: 1
+        draws: 1
+        base_width: 3
+      budget:
+        params: 149210
+        flops: 407256912
+        delta_params: -0.8755259759544315
+        delta_flops: -0.0023841841709078032
+      realization:
+        group_permutation:
+        - 3
+        - 2
+        - 0
+        - 1
+        permutation_draws: 1
+        widths:
+        - 24
+        - 12
+        - 3
+        - 6
