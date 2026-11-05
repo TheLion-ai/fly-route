@@ -9,9 +9,9 @@ SPEC.md is the implementation spec. Read the relevant section before touching a 
 ## Rules that override everything else
 
 1. Pre-registration. `hypotheses.yaml` is the hypothesis table and `hypotheses.lock` is its hash. Never edit `hypotheses.yaml` after the lock exists. If a hypothesis must change, add an entry under `amendments:` with a date and reason, re-run `scripts/preregister.py`, and the paper reports both versions.
-2. Design freeze on 8 November. After the git tag `design-freeze`, no architecture, control, matched config, or shared hyperparameter changes. `scripts/check_frozen.py` must pass before any run. A change after the tag is launched with `--post-freeze`, carries `post_freeze: true` in its record, and is excluded from paper tables.
+2. Design freeze is opt-in (decided 4 Nov). Until `scripts/freeze.py` writes `configs/frozen.lock` and tags `design-freeze`, nothing is blocked and run records carry `frozen: false`. Once the lock exists it is enforced: no architecture, control, matched config, shared hyperparameter, or analysis-setting changes. `scripts/check_frozen.py` runs at the start of every training entrypoint and refuses a run whose composed config hash differs from the lock, unless `post_freeze=true` is passed; that run carries `post_freeze: true` and is excluded from paper tables. The paper claims a freeze only for runs made under one.
 3. Budget matching. Inside a principle, every arm matches its controls within ±3% in parameters and unrolled FLOPs (A-ff on FLOPs only; see SPEC.md section 20 item 4). `scripts/check_match.py` runs before every launch and fails the run otherwise. Both numbers appear in every results table.
-4. Test sets are touched once. Test loaders only build with the freeze lock present and `final=True`, and only `scripts/evaluate_final.py` passes that flag. A run record's `test` field is write-once. Everything else uses the validation split.
+4. Test sets are touched once. Test loaders only build with `final=True`, and only `scripts/evaluate_final.py` passes that flag. A run record's `test` field is write-once. Everything else uses the validation split.
 5. No per-arm tuning. One shared learning-rate sweep per dataset on validation, run on the fly arm, then frozen in `configs/harness.lr.yaml`. Optimizer, schedule, augmentation, epochs, batch size, and clipping are identical across arms of a principle and live only in `configs/harness.yaml`.
 6. Nulls are reported. Every row in `hypotheses.yaml` gets a verdict (`support`, `inconclusive`, `null`) from `flyprior.stats.verdict`. Never drop, re-run, re-seed, or re-match a result because of its direction. "Fixing" a null by changing the control is the one thing this project must not do.
 7. Metric fidelity before metrics. The connectome pipeline must reproduce Hoeller's published layer assignments (Spearman ≥ 0.95) and the 45/43/12 split (±2 points) on their public matrix. `scripts/analyze.py` refuses to run without `results/crosscheck/PASS`. If the cross-check fails, fix the pipeline, not the threshold. The design freeze does not wait for the cross-check (decided 4 Nov, `docs/decisions.md`): the analysis settings are frozen in `configs/connectome.yaml`, and later cross-check fixes may change code under `flyprior/connectome/` but not those settings.
@@ -22,7 +22,7 @@ SPEC.md is the implementation spec. Read the relevant section before touching a 
 ```
 hypotheses.yaml / hypotheses.lock   pre-registered hypotheses (SPEC appendix A)
 configs/                            Hydra tree: train.yaml, harness.yaml, harness.lr.yaml, connectome.yaml,
-                                    arm/{A,B,C}/, matched/, frozen.lock
+                                    arm/<arm>.yaml, matched/<arm>.yaml, frozen.lock
 flyprior/data/                      loaders, fixed splits, heldout guard, EuroSAT band groups
 flyprior/models/                    blocks, gates, principle_a/b/c, heads, registry
 flyprior/budget/                    param + unrolled-FLOP counting, the ±3% matcher
@@ -58,7 +58,7 @@ python scripts/smoke.py --principle A --gate_share 0.50,0.69,0.85
 python scripts/freeze.py                             8 Nov: frozen.lock + tag design-freeze
 python scripts/check_frozen.py
 python scripts/run_grid.py --principle A --gpus 0,1  resumable grid; writes results/summary/grid_A.json
-python scripts/train.py arm=A/fly seed=0
+python scripts/train.py arm=A-fly seed=0
 python scripts/evaluate_final.py --run results/runs/A-fly-s0.json
 python scripts/analyze.py --run results/runs/A-fly-s0.json
 python scripts/energy.py --arm A-fly
@@ -73,8 +73,8 @@ python scripts/archive.py                            anonymized code archive for
 - `uv` manages packages and the environment. Add or remove dependencies only with `uv add` / `uv remove` (`--dev` for dev tools) and install with `uv sync`; never edit the dependency tables in `pyproject.toml` by hand. Tool settings (ruff, pytest, build backend) are edited in `pyproject.toml` directly.
 - Logging through loguru (`from loguru import logger`), not `print` or stdlib `logging`.
 - `Taskfile.yml` wraps the compound commands (`task lint`, `task test`, `task test-slow`). The scripts stay the real entrypoints.
-- Configuration through Hydra (hydra-core 1.3). `configs/train.yaml` composes `harness`, `harness.lr`, `connectome` and one `arm/<P>/<arm>.yaml`, which pulls in its matcher output from `matched/`. Structured-config dataclasses define the schema; entrypoints convert the composed config to frozen dataclasses, so library code never imports Hydra or sees a DictConfig. `hydra.job.chdir=false`; Hydra's output goes to `results/hydra/<run_id>/`. The config hash is taken over the composed, resolved config without `seed`, `wandb` and `hydra`.
-- A run is fully described by (arm, seed). No hyperparameters in code. Per-arm configs may only set `arm`, `principle`, `dataset`, `model` and `match`; `train` always comes from `configs/harness.yaml`.
+- Configuration through Hydra (hydra-core 1.3). `configs/train.yaml` composes `harness`, `harness.lr`, `connectome` and one `arm/<arm>.yaml` (file names are the exact arm strings), which pulls in its matcher output from `matched/<arm>.yaml`. Structured-config dataclasses define the schema; entrypoints convert the composed config to frozen dataclasses, so library code never imports Hydra or sees a DictConfig. `hydra.job.chdir=false`; Hydra's output goes to `results/hydra/<run_id>/`. The config hash is taken over the composed, resolved config without `seed`, `wandb` and `hydra`.
+- A run is fully described by (arm, seed). Command-line overrides are routed, not refused: a run whose only overrides are `arm`, `seed`, `wandb.*` and `post_freeze` is clean and writes to `results/runs/`; any other override makes a dev run that writes to `results/dev/`, is tagged `dev` in wandb, lists its overrides in its record, and never reaches tables. Sweeps and smoke runs (`job=sweep|smoke`) write to `results/sweeps/` and `results/smoke/`. No hyperparameters in code. Per-arm configs may only set `arm`, `principle`, `dataset`, `model` and `match`; `train` always comes from `configs/harness.yaml`.
 - wandb mirrors metrics for viewing: private project `flyprior`, run name = run id, group = arm, `job_type` one of train, sweep, smoke, eval, analyze. Nothing reads from wandb; tables and figures come only from `results/runs/*.json`. Tests run with `WANDB_MODE=disabled`. Keep wandb links out of the paper and out of `scripts/archive.py`'s output (double-blind).
 - `results/runs/*.json` are written by code and never edited by hand. Tables and figures are regenerated from them; if a number in the paper is wrong, fix the code and regenerate.
 - Fly reference values live in `flyprior/connectome/fly_reference.py` and nowhere else.
@@ -93,13 +93,15 @@ python scripts/archive.py                            anonymized code archive for
 | 4 Nov | A arms runnable and matched on CIFAR-100 |
 | 5 Nov | B arms on Tiny-ImageNet, C arms on EuroSAT, matched |
 | 6 to 7 Nov | LR sweep, smoke runs, gate-share sweep, FLOP traces |
-| 8 Nov | design freeze; launch A (32 runs) |
+| 8 Nov | design freeze (opt-in); launch A (32 runs) |
 | 9 to 10 Nov | launch C (32) then B (24); B last, it is slowest |
 | 11 Nov | A results, CIFAR-100-C, A3 |
 | 12 Nov | C results, band dropout, C2, C3, energy |
 | 13 Nov | B results, segmentation, ERF, B2 |
 | 14 Nov | long-or-short gate (`make_tables.py --gate`); figure 5 |
 | 19 Nov | submit (deadline 20 Nov) |
+
+Since 4 Nov the code is built as fast as possible rather than day by day; the dates above are targets for the runs and the paper.
 
 Compute: ~110 GPU-hours on two 4090-class GPUs or one A100, grids running 8 to 13 November. One consumer GPU fits if `configs/B/*.yaml` epochs are cut to 60 before the freeze.
 

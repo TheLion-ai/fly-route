@@ -22,9 +22,9 @@ These are not conventions. Each one has a script or guard that fails loudly.
 | Rule | Enforced by |
 |---|---|
 | Hypotheses are pre-registered before any training run | `hypotheses.lock` (sha256 + git sha + UTC timestamp); `tests/test_prereg.py` |
-| Design freeze on 8 Nov: no architecture, control, or shared hyperparameter changes afterwards | git tag `design-freeze`; `configs/frozen.lock`; `scripts/check_frozen.py` runs at the top of every training entrypoint |
+| Design freeze (opt-in, planned 8 Nov): once frozen, no architecture, control, or shared hyperparameter changes | git tag `design-freeze`; `configs/frozen.lock`; `scripts/check_frozen.py` runs at the top of every training entrypoint and enforces the lock when it exists |
 | Within a principle, every arm matches its controls within ±3% in parameters and unrolled FLOPs | `scripts/check_match.py`; the trainer refuses to start on a failed match |
-| Test sets are touched once per trained model, after the freeze | `flyprior.data.heldout.TestGuard`: test loaders build only with the freeze lock present and `--final`; a run record's `test` field is write-once |
+| Test sets are touched once per trained model | `flyprior.data.heldout.TestGuard`: test loaders build only with `final=True`; a run record's `test` field is write-once |
 | One shared learning rate per dataset, chosen on validation, then frozen | `scripts/sweep_lr.py` writes `configs/harness.lr.yaml`; trainers read LR only from there |
 | Every hypothesis row gets a verdict, whatever its direction | `scripts/make_tables.py` fails if any row in `hypotheses.yaml` has no verdict |
 | The metric pipeline reproduces the fly before it touches a network | `scripts/crosscheck.py` must write `results/crosscheck/PASS` before `scripts/analyze.py` will run |
@@ -48,10 +48,10 @@ flyprior/
     harness.lr.yaml              output of the LR sweep; one LR per dataset
     connectome.yaml              analysis settings (section 20 items 12, 13, 14, 20)
     frozen.lock                  sha256 of every composed arm config and its source files at freeze
-    arm/A/  fly.yaml  null.yaml  ff.yaml  free.yaml
-    arm/B/  fly.yaml  null.yaml  shuffle.yaml
-    arm/C/  fly.yaml  dense_early.yaml  dense_late.yaml  null.yaml
-    matched/                     matcher output: <principle>/<arm>.yaml
+    arm/                         one file per arm, named by the exact arm string:
+                                 A-fly A-null A-ff A-free B-fly B-null B-shuffle
+                                 C-fly C-dense-early C-dense-late C-null (.yaml)
+    matched/                     matcher output: <arm>.yaml
   flyprior/
     __init__.py
     util/      seed.py  config.py  record.py  logging.py
@@ -95,9 +95,9 @@ flyprior/
 
 ## 4. Configuration
 
-Hydra (hydra-core 1.3) composes the config (changed 4 Nov from plain YAML; `docs/decisions.md`). `configs/train.yaml` is the primary config; its defaults list pulls in `harness`, `harness.lr`, `connectome` and one arm, `arm/<principle>/<arm>.yaml`, which in turn pulls in its matcher output from `matched/` when it exists. Structured-config dataclasses registered in Hydra's ConfigStore define the schema. `flyprior.util.config` converts the composed config to a frozen dataclass tree, so library code never imports Hydra. Hydra runs with `hydra.job.chdir=false` and writes its own output under `results/hydra/<run_id>/`.
+Hydra (hydra-core 1.3) composes the config (changed 4 Nov from plain YAML; `docs/decisions.md`). `configs/train.yaml` is the primary config; its defaults list pulls in `harness`, `harness.lr`, `connectome` and one arm, `arm/<arm>.yaml`, which in turn pulls in its matcher output from `matched/<arm>.yaml` when it exists. Structured-config dataclasses registered in Hydra's ConfigStore define the schema. `flyprior.util.config` converts the composed config to a frozen dataclass tree, so library code never imports Hydra. Hydra runs with `hydra.job.chdir=false` and writes its own output under `results/hydra/<run_id>/`.
 
-A run is fully determined by (arm, seed): `python scripts/train.py arm=A/fly seed=0`. Every arm config has:
+A run is fully determined by (arm, seed): `python scripts/train.py arm=A-fly seed=0`. Other command-line overrides are allowed but make a dev run: it writes to `results/dev/`, is tagged `dev` in wandb, lists its overrides, and never reaches tables (decided 4 Nov). Sweeps and smoke runs set `job=sweep|smoke` and write to `results/sweeps/` and `results/smoke/`. Every arm config has:
 
 ```yaml
 arm: A-fly                 # exact arm name, section 16
@@ -153,7 +153,7 @@ The script also computes, on the train split, each group's mean absolute Pearson
 
 ### 5.2 Held-out guard
 
-`flyprior.data.heldout.TestGuard` wraps every test loader. It raises unless (a) `configs/frozen.lock` exists, (b) the caller passed `final=True`, and (c) the run record's `test` field is empty. `scripts/evaluate_final.py` is the only script that passes `final=True`. All sweeps, smoke runs, and development evaluation use the validation split.
+`flyprior.data.heldout.TestGuard` wraps every test loader. It raises unless (a) the caller passed `final=True` and (b) the run record's `test` field is empty. (The freeze-lock condition was dropped on 4 Nov when the freeze became opt-in.) `scripts/evaluate_final.py` is the only script that passes `final=True`. All sweeps, smoke runs, and development evaluation use the validation split.
 
 ## 6. Shared harness
 
@@ -456,7 +456,9 @@ If a Jetson is present, the same protocol runs there with its board power sensor
 
 ### 15.2 Design freeze (8 Nov)
 
-`scripts/freeze.py` requires `configs/harness.lr.yaml` and a passing `check_match.py` for all three principles. It does not require `results/crosscheck/PASS` (changed 4 Nov; `docs/decisions.md`): nothing in training depends on the cross-check, the analysis settings in `configs/connectome.yaml` are frozen here with everything else, and `scripts/analyze.py` still refuses to run without PASS, so the cross-check always passes before any trained network is analyzed. It writes `configs/frozen.lock` (sha256 of every composed arm config, every matched config, `harness.yaml`, `harness.lr.yaml`, and `connectome.yaml`) and creates the git tag `design-freeze`. `scripts/check_frozen.py` recomputes the hashes and fails on any difference. Every training entrypoint calls it and refuses to run on failure unless `--post-freeze` is passed, which sets `post_freeze: true` in the run record and excludes the run from `make_tables.py`.
+`scripts/freeze.py` requires `configs/harness.lr.yaml` and a passing `check_match.py` for all three principles. It does not require `results/crosscheck/PASS` (changed 4 Nov; `docs/decisions.md`): nothing in training depends on the cross-check, the analysis settings in `configs/connectome.yaml` are frozen here with everything else, and `scripts/analyze.py` still refuses to run without PASS, so the cross-check always passes before any trained network is analyzed. It writes `configs/frozen.lock` (sha256 of every composed arm config, every matched config, `harness.yaml`, `harness.lr.yaml`, and `connectome.yaml`) and creates the git tag `design-freeze`. `scripts/check_frozen.py` recomputes the hashes and fails on any difference. Every training entrypoint calls it and refuses to run on failure unless `post_freeze=true` is passed, which sets `post_freeze: true` in the run record and excludes the run from `make_tables.py`.
+
+The freeze is opt-in (decided 4 Nov). With no `configs/frozen.lock`, `check_frozen.py` reports "unfrozen" and lets runs proceed; their records carry `frozen: false`. The paper claims a design freeze only for runs whose records carry `frozen: true`.
 
 ### 15.3 Long-or-short gate (14 Nov)
 
