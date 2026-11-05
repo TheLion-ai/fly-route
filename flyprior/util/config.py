@@ -12,6 +12,7 @@ from typing import Any
 
 from hydra import compose as hydra_compose
 from hydra import initialize_config_dir
+from hydra.core.global_hydra import GlobalHydra
 from omegaconf import DictConfig, OmegaConf
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -105,8 +106,11 @@ class RunCfg:
 
 
 def compose(arm: str, seed: int = 0, overrides: list[str] | tuple = ()) -> DictConfig:
+    overrides = [f"arm={arm}", f"seed={seed}", *overrides]
+    if GlobalHydra.instance().is_initialized():  # inside @hydra.main (scripts/train.py)
+        return hydra_compose("train", overrides=overrides)
     with initialize_config_dir(str(CONFIG_DIR), version_base="1.3"):
-        return hydra_compose("train", overrides=[f"arm={arm}", f"seed={seed}", *overrides])
+        return hydra_compose("train", overrides=overrides)
 
 
 def _build(cls, data: dict):

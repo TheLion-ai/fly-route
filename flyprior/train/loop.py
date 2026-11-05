@@ -8,6 +8,7 @@ Validation every epoch; the run record is written after every epoch; checkpoints
 """
 
 import math
+import os
 import platform
 import subprocess
 import time
@@ -127,7 +128,9 @@ def new_record(cfg: RunCfg, paths: RunPaths, overrides: list[str], model, device
 
 
 def init_wandb(cfg: RunCfg, record: RunRecord):
-    if cfg.wandb.mode == "disabled":
+    """Mirror to wandb. The WANDB_MODE environment variable wins over `wandb.mode`."""
+    mode = os.environ.get("WANDB_MODE", cfg.wandb.mode)
+    if mode == "disabled":
         return None
     from dataclasses import asdict
 
@@ -142,7 +145,7 @@ def init_wandb(cfg: RunCfg, record: RunRecord):
     return wandb.init(
         project=cfg.wandb.project,
         entity=cfg.wandb.entity,
-        mode=cfg.wandb.mode,
+        mode=mode,
         name=record["run_id"],
         group=cfg.arm,
         job_type=cfg.job,
