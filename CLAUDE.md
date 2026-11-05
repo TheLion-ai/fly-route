@@ -105,7 +105,7 @@ python scripts/archive.py                            anonymized code archive for
 
 Since 4 Nov the code is built as fast as possible rather than day by day; the dates above are targets for the runs and the paper.
 
-Compute: ~110 GPU-hours on two 4090-class GPUs or one A100, grids running 8 to 13 November. One consumer GPU fits if `configs/B/*.yaml` epochs are cut to 60 before the freeze.
+Compute: ~110 GPU-hours on two 4090-class GPUs or one A100, grids running 8 to 13 November. One consumer GPU fits if `train.epochs.tiny_imagenet` in `configs/harness.yaml` is cut to 60 before the freeze.
 
 ## Working style
 
