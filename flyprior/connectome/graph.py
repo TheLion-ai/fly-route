@@ -248,7 +248,7 @@ def _block(b: _Builder, blk: ConvBlock, x: np.ndarray, name: str, **meta) -> np.
 
 
 def _pyramid(b: _Builder, pyr: Pyramid, x: np.ndarray, prefix: str, group: str = ""):
-    """Stem plus three stages; returns (output nodes, stem nodes, first-block nodes)."""
+    """Stem plus its stages; returns (output nodes, stem nodes, first-block nodes)."""
     stem = b.emit(
         b.conv(x, pyr.stem[0], pyr.stem[1]), module=f"{prefix}stem", group=group, kind="stem"
     )
@@ -264,7 +264,8 @@ def _pyramid(b: _Builder, pyr: Pyramid, x: np.ndarray, prefix: str, group: str =
 
 def _plain(b: _Builder, m: PlainNet, x: np.ndarray):
     out, stem, calib = _pyramid(b, m.body, x, "body.")
-    b.emit(b.conv(out, m.head.fc), module="head.fc", block="head", stage=4, kind="head")
+    head_stage = len(m.body.stages) + 1
+    b.emit(b.conv(out, m.head.fc), module="head.fc", block="head", stage=head_stage, kind="head")
     return [x, stem], calib
 
 

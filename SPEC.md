@@ -108,7 +108,7 @@ model:
   ...                      # architecture fields, section 8 to 10
 match:
   target: A-fly            # which arm this one is matched to (null for the fly arm)
-  dims: [params, flops]    # or [flops]: A-ff, B-null, B-shuffle (section 20 item 4; decisions.md)
+  dims: [params, flops]    # or [flops]: A-ff, B-shuffle (section 20 item 4; decisions.md)
   tol: 0.03
   knobs:                   # search space for the matcher, section 7
     base_width: {min: 16, max: 160, step: 2}
@@ -299,7 +299,7 @@ Every stage holds four resolution groups at 1, 1/2, 1/4, 1/8 of input resolution
 | Arm | Definition | Matched on |
 |---|---|---|
 | B-fly | As above | measured (target) |
-| B-null | Conventional pyramid: one resolution per stage (64 with C', 32 with 2C', 16 with 4C'), `ConvBlock` stacks, stride-2 transitions, GAP head; `SegHead` on stage 3 with 4× bilinear upsample | flops (decided 4 Nov) |
+| B-null | Conventional pyramid: one resolution per stage over B-fly's four resolutions (64, 32, 16, 8, with C', rC', r²C', r³C'), `ConvBlock` stacks, stride-2 transitions, GAP head; `SegHead` on the last stage with 8× bilinear upsample. Four stages, not three, so it can match both params and FLOPs (decided 4 Nov) | params, flops |
 | B-shuffle | Four groups per stage as B-fly, but the channel vector (C, 2C, 4C, 8C) is permuted across the four resolutions by a non-identity permutation drawn per seed. The matcher rescales `base_width` and, if needed, `blocks_per_stage` | flops (decided 4 Nov) |
 
 Some permutations put 8C at full resolution and may not be matchable within 3% on both numbers with the available knobs. The matcher raises `MatchError` in that case; the fallback is to draw the next permutation for that seed and record the substitution. Item 9.
@@ -379,6 +379,8 @@ Iterate until every node's activation changes by less than 1e-6 or 64 steps.
 The public implementation differs from this description in seven ways and is what the code follows (cumulative activation, 20-step horizon, theta fixed at 0.1 on the fly, raw synapse counts for the fly's share, among others); see `flyprior/connectome/flow.py` and `docs/decisions.md` (4 Nov).
 
 Calibration. `theta` is the only free parameter. The fly calibrated it on T4 so that saturation sits at 10% of input. We calibrate so that the mean layer of the stem's first block's channels is 1.0 (item 13), by bisection on `theta`. Every layer-dependent number is reported at `theta`, `theta/2`, and `2*theta`.
+
+Block-level graph for the share (decided 4 Nov). On the per-channel graph the flow model labels edges by their position inside a block (state-to-block edges feedforward, within-block edges lateral, only identity pass-throughs feedback), so the share would measure topology, not training. The FF/lateral/feedback share and the per-class inhibitory fractions are therefore computed on a block-level graph whose nodes are the channels between blocks (for Principle A the states h_s); each block becomes one edge set whose weight is the sum of path products through it, residual and gate pass-through included. Barcodes, effective channels, pathway classes and like-to-like stay on the per-channel graph. The per-channel share is kept as a supplementary number.
 
 Edge classes. With layers assigned, each edge u→v is feedforward if `layer(v) - layer(u) > 0.5`, lateral if the difference is within ±0.5, feedback if below −0.5. The share of total normalized weight in each class is reported beside the fly's 45/43/12.
 
