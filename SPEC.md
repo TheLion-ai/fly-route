@@ -586,7 +586,7 @@ hypotheses:
     threshold: 0.5            # points, mean gain over A-null
     inconclusive_floor: 0.3
     support: ">= 0.5 pt mean gain over A-null, 95% CI excluding 0, 8 seeds"
-    null: "CI includes 0"
+    "null": "CI includes 0"
   - id: A2
     principle: A
     kind: comparison
@@ -596,7 +596,7 @@ hypotheses:
     threshold: 1.0
     inconclusive_floor: 0.5
     support: ">= 1.0 pt smaller drop, CI excluding 0"
-    null: "CI includes 0"
+    "null": "CI includes 0"
   - id: A3
     principle: A
     kind: measurement
@@ -604,7 +604,7 @@ hypotheses:
     arm: A-free
     rule: within_10_points_of_fly_share_and_fb_more_inhibitory_than_lateral
     support: "trained share within ±10 points of 45/43/12 and feedback more inhibitory than lateral"
-    null: "share stays near initialization or drifts away"
+    "null": "share stays near initialization or drifts away"
   - id: B1
     principle: B
     kind: comparison
@@ -614,7 +614,7 @@ hypotheses:
     threshold: {tinyimagenet_top1: 0.5, pet_miou: 1.0}
     inconclusive_floor: {tinyimagenet_top1: 0.3, pet_miou: 0.5}
     support: ">= 0.5 pt accuracy or >= 1.0 mIoU gain, CI excluding 0"
-    null: "CI includes 0"
+    "null": "CI includes 0"
   - id: B2
     principle: B
     kind: measurement
@@ -622,7 +622,7 @@ hypotheses:
     arm: [B-fly, B-shuffle]
     rule: abs_r_unit_count_exceeds_abs_r_stage
     support: "|r| with unit count exceeds |r| with stage index, as in the fly (-0.36 vs 0.30)"
-    null: "stage index dominates"
+    "null": "stage index dominates"
   - id: C1
     principle: C
     kind: comparison
@@ -632,7 +632,7 @@ hypotheses:
     threshold: {eurosat_top1: 0.5, eurosat_top1_one_group_dropped: 2.0}
     inconclusive_floor: {eurosat_top1: 0.3, eurosat_top1_one_group_dropped: 1.0}
     support: ">= 0.5 pt clean gain or >= 2.0 pt gain under band dropout, CI excluding 0"
-    null: "CI includes 0"
+    "null": "CI includes 0"
   - id: C2
     principle: C
     kind: measurement
@@ -640,7 +640,7 @@ hypotheses:
     arm: C-dense-early
     rule: monotone_decrease_after_stem_across_seeds
     support: "monotone decrease after the stem across seeds (fly: 4.1 -> 3.2)"
-    null: "flat or increasing"
+    "null": "flat or increasing"
   - id: C3
     principle: C
     kind: measurement
@@ -649,7 +649,7 @@ hypotheses:
     against: [weight_shuffled_control]
     rule: positive_r_ci_excludes_zero_and_control
     support: "positive correlation, CI excluding 0"
-    null: "no correlation"
+    "null": "no correlation"
 
 recovery:   # figure 5 tolerances, one per fly statistic
   ff_lat_fb_share: {tolerance_points: 10}
