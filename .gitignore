@@ -13,3 +13,6 @@ results/*
 outputs/
 multirun/
 wandb/
+
+# Claude Code agent worktrees
+.claude/

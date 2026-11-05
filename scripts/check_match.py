@@ -24,12 +24,21 @@ def check(principle: str) -> list[dict]:
     for arm in ARMS[principle]:
         for seed in SEEDS:
             cfg = to_run_cfg(compose(arm, seed))
-            m = measure(lambda: build_model(cfg, seed), input_shape(cfg))
+            m = measure(lambda cfg=cfg, seed=seed: build_model(cfg, seed), input_shape(cfg))
             d = rel_delta(m, target)
             dims = cfg.match.dims
             ok = cfg.match.target is None or all(abs(d[x]) <= cfg.match.tol for x in dims)
-            rows.append({"arm": arm, "seed": seed, **m, "d_params": d["params"],
-                         "d_flops": d["flops"], "dims": "+".join(dims) or "target", "ok": ok})
+            rows.append(
+                {
+                    "arm": arm,
+                    "seed": seed,
+                    **m,
+                    "d_params": d["params"],
+                    "d_flops": d["flops"],
+                    "dims": "+".join(dims) or "target",
+                    "ok": ok,
+                }
+            )
     return rows
 
 
@@ -43,12 +52,15 @@ def main() -> None:
             logger.info(f"matching {arm}")
             logger.info(f"wrote {write_matched(arm, match_arm(arm))}")
     rows = check(args.principle)
-    print(f"{'arm':14s} {'seed':>4s} {'params':>10s} {'flops':>14s} {'dP':>8s} {'dF':>8s}  "
-          f"matched on")
+    print(
+        f"{'arm':14s} {'seed':>4s} {'params':>10s} {'flops':>14s} {'dP':>8s} {'dF':>8s}  matched on"
+    )
     for r in rows:
         flag = "" if r["ok"] else "   OUT OF TOLERANCE"
-        print(f"{r['arm']:14s} {r['seed']:4d} {r['params']:10d} {r['flops']:14d} "
-              f"{r['d_params']:+8.2%} {r['d_flops']:+8.2%}  {r['dims']}{flag}")
+        print(
+            f"{r['arm']:14s} {r['seed']:4d} {r['params']:10d} {r['flops']:14d} "
+            f"{r['d_params']:+8.2%} {r['d_flops']:+8.2%}  {r['dims']}{flag}"
+        )
     if not all(r["ok"] for r in rows):
         sys.exit(1)
 
