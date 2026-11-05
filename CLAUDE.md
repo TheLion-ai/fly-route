@@ -14,14 +14,15 @@ SPEC.md is the implementation spec. Read the relevant section before touching a 
 4. Test sets are touched once. Test loaders only build with the freeze lock present and `final=True`, and only `scripts/evaluate_final.py` passes that flag. A run record's `test` field is write-once. Everything else uses the validation split.
 5. No per-arm tuning. One shared learning-rate sweep per dataset on validation, run on the fly arm, then frozen in `configs/harness.lr.yaml`. Optimizer, schedule, augmentation, epochs, batch size, and clipping are identical across arms of a principle and live only in `configs/harness.yaml`.
 6. Nulls are reported. Every row in `hypotheses.yaml` gets a verdict (`support`, `inconclusive`, `null`) from `flyprior.stats.verdict`. Never drop, re-run, re-seed, or re-match a result because of its direction. "Fixing" a null by changing the control is the one thing this project must not do.
-7. Metric fidelity before metrics. The connectome pipeline must reproduce Hoeller's published layer assignments (Spearman ≥ 0.95) and the 45/43/12 split (±2 points) on their public matrix. `scripts/analyze.py` refuses to run without `results/crosscheck/PASS`. If the cross-check fails, fix the pipeline, not the threshold.
+7. Metric fidelity before metrics. The connectome pipeline must reproduce Hoeller's published layer assignments (Spearman ≥ 0.95) and the 45/43/12 split (±2 points) on their public matrix. `scripts/analyze.py` refuses to run without `results/crosscheck/PASS`. If the cross-check fails, fix the pipeline, not the threshold. The design freeze does not wait for the cross-check (decided 4 Nov, `docs/decisions.md`): the analysis settings are frozen in `configs/connectome.yaml`, and later cross-check fixes may change code under `flyprior/connectome/` but not those settings.
 8. Seeds are 0 to 7 for every arm. The seed fixes initialization, data order, augmentation, and the random structure of null arms (via a separate RNG stream). Never add seeds to one arm only.
 
 ## Repo map
 
 ```
 hypotheses.yaml / hypotheses.lock   pre-registered hypotheses (SPEC appendix A)
-configs/                            harness.yaml, harness.lr.yaml, frozen.lock, A/ B/ C/, matched/
+configs/                            Hydra tree: train.yaml, harness.yaml, harness.lr.yaml, connectome.yaml,
+                                    arm/{A,B,C}/, matched/, frozen.lock
 flyprior/data/                      loaders, fixed splits, heldout guard, EuroSAT band groups
 flyprior/models/                    blocks, gates, principle_a/b/c, heads, registry
 flyprior/budget/                    param + unrolled-FLOP counting, the ±3% matcher
@@ -42,14 +43,14 @@ Arm names are exact strings: `A-fly A-null A-ff A-free B-fly B-null B-shuffle C-
 
 ```
 uv sync                                              environment
-ruff check . && ruff format --check .                lint, must pass before commit
-pytest -m "not slow"                                 fast tests, < 2 min on CPU
-pytest -m slow                                       Hoeller cross-check + 1-epoch smoke runs
+task lint                                            ruff check + format check, must pass before commit
+task test                                            pytest -m "not slow", < 2 min on CPU
+task test-slow                                       Hoeller cross-check + 1-epoch smoke runs
 
 python scripts/download_data.py --root $FLYPRIOR_DATA
 python scripts/group_eurosat_bands.py
 python scripts/fetch_hoeller.py
-python scripts/preregister.py                        writes hypotheses.lock (once, 2 Nov)
+python scripts/preregister.py                        writes hypotheses.lock (locked 5 Nov UTC; re-run only after an amendment)
 python scripts/crosscheck.py                         must write results/crosscheck/PASS (3 Nov)
 python scripts/check_match.py --principle A|B|C      matcher report; non-zero exit on failure
 python scripts/sweep_lr.py --dataset cifar100        writes configs/harness.lr.yaml
@@ -57,7 +58,7 @@ python scripts/smoke.py --principle A --gate_share 0.50,0.69,0.85
 python scripts/freeze.py                             8 Nov: frozen.lock + tag design-freeze
 python scripts/check_frozen.py
 python scripts/run_grid.py --principle A --gpus 0,1  resumable grid; writes results/summary/grid_A.json
-python scripts/train.py --config configs/A/fly.yaml --seed 0
+python scripts/train.py arm=A/fly seed=0
 python scripts/evaluate_final.py --run results/runs/A-fly-s0.json
 python scripts/analyze.py --run results/runs/A-fly-s0.json
 python scripts/energy.py --arm A-fly
@@ -68,8 +69,13 @@ python scripts/archive.py                            anonymized code archive for
 
 ## Conventions
 
-- Python 3.11, PyTorch ≥ 2.3, `uv` for the environment. No Hydra, no experiment tracker as a dependency.
-- A run is fully described by (config path, seed). No hyperparameters in code. Per-arm configs may only set `model:` and `match:`; `train:` is always inherited from `configs/harness.yaml`.
+- Python 3.11, PyTorch ≥ 2.3.
+- `uv` manages packages and the environment. Add or remove dependencies only with `uv add` / `uv remove` (`--dev` for dev tools) and install with `uv sync`; never edit the dependency tables in `pyproject.toml` by hand. Tool settings (ruff, pytest, build backend) are edited in `pyproject.toml` directly.
+- Logging through loguru (`from loguru import logger`), not `print` or stdlib `logging`.
+- `Taskfile.yml` wraps the compound commands (`task lint`, `task test`, `task test-slow`). The scripts stay the real entrypoints.
+- Configuration through Hydra (hydra-core 1.3). `configs/train.yaml` composes `harness`, `harness.lr`, `connectome` and one `arm/<P>/<arm>.yaml`, which pulls in its matcher output from `matched/`. Structured-config dataclasses define the schema; entrypoints convert the composed config to frozen dataclasses, so library code never imports Hydra or sees a DictConfig. `hydra.job.chdir=false`; Hydra's output goes to `results/hydra/<run_id>/`. The config hash is taken over the composed, resolved config without `seed`, `wandb` and `hydra`.
+- A run is fully described by (arm, seed). No hyperparameters in code. Per-arm configs may only set `arm`, `principle`, `dataset`, `model` and `match`; `train` always comes from `configs/harness.yaml`.
+- wandb mirrors metrics for viewing: private project `flyprior`, run name = run id, group = arm, `job_type` one of train, sweep, smoke, eval, analyze. Nothing reads from wandb; tables and figures come only from `results/runs/*.json`. Tests run with `WANDB_MODE=disabled`. Keep wandb links out of the paper and out of `scripts/archive.py`'s output (double-blind).
 - `results/runs/*.json` are written by code and never edited by hand. Tables and figures are regenerated from them; if a number in the paper is wrong, fix the code and regenerate.
 - Fly reference values live in `flyprior/connectome/fly_reference.py` and nowhere else.
 - One block primitive (`ConvBlock`), one classifier head, one segmentation head. New block types need a reason recorded in `docs/decisions.md`.
@@ -96,6 +102,51 @@ python scripts/archive.py                            anonymized code archive for
 | 19 Nov | submit (deadline 20 Nov) |
 
 Compute: ~110 GPU-hours on two 4090-class GPUs or one A100, grids running 8 to 13 November. One consumer GPU fits if `configs/B/*.yaml` epochs are cut to 60 before the freeze.
+
+## Working style
+
+### Think before coding
+
+Don't assume. Don't hide confusion. Surface tradeoffs. Before implementing:
+
+- State your assumptions explicitly. If uncertain, ask. The one exception is an open item in SPEC.md section 20, which uses its default (see "When the spec is silent").
+- If multiple interpretations exist, present them; don't pick silently.
+- If a simpler approach exists, say so. Push back when warranted.
+- If something is unclear, stop. Name what's confusing. Ask.
+
+### Simplicity first
+
+Minimum code that solves the problem. Nothing speculative.
+
+- No features beyond what was asked.
+- No abstractions for single-use code.
+- No flexibility or configurability that wasn't requested.
+- No error handling for impossible scenarios.
+- If you write 200 lines and it could be 50, rewrite it.
+
+Ask yourself whether a senior engineer would call it overcomplicated. If yes, simplify.
+
+### Surgical changes
+
+Touch only what you must. Clean up only your own mess. When editing existing code:
+
+- Don't "improve" adjacent code, comments, or formatting.
+- Don't refactor things that aren't broken.
+- Match existing style, even if you'd do it differently.
+- If you notice unrelated dead code, mention it; don't delete it.
+- Remove imports, variables, and functions that your changes made unused. Don't remove pre-existing dead code unless asked.
+
+The test: every changed line traces directly to the request.
+
+### Goal-driven execution
+
+Define success criteria and loop until verified. Turn tasks into verifiable goals:
+
+- "Add validation" becomes "write tests for invalid inputs, then make them pass".
+- "Fix the bug" becomes "write a test that reproduces it, then make it pass".
+- "Refactor X" becomes "tests pass before and after".
+
+For multi-step tasks, state a brief plan with a check per step (`1. step -> verify: check`). The "Done when" column of SPEC.md section 19 is the check for each milestone.
 
 ## When the spec is silent
 

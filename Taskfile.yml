@@ -1,0 +1,28 @@
+version: "3"
+
+tasks:
+  lint:
+    desc: Lint and format check (must pass before commit)
+    cmds:
+      - uv run ruff check .
+      - uv run ruff format --check .
+
+  format:
+    desc: Apply ruff formatting and safe fixes
+    cmds:
+      - uv run ruff check --fix .
+      - uv run ruff format .
+
+  test:
+    desc: Fast tests, CPU, under 2 minutes
+    env:
+      WANDB_MODE: disabled
+    cmds:
+      - uv run pytest -m "not slow"
+
+  test-slow:
+    desc: Hoeller cross-check and 1-epoch smoke runs
+    env:
+      WANDB_MODE: disabled
+    cmds:
+      - uv run pytest -m slow

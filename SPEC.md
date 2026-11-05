@@ -42,14 +42,16 @@ flyprior/
   hypotheses.lock                written by scripts/preregister.py; never edited
   docs/
     decisions.md                 dated log of every choice made under section 20
-  configs/
+  configs/                       Hydra config tree (section 4)
+    train.yaml                   primary config: defaults list, seed, wandb settings
     harness.yaml                 shared training config (optimizer, schedule, epochs, aug)
     harness.lr.yaml              output of the LR sweep; one LR per dataset
-    frozen.lock                  sha256 of every arm config and harness.lr.yaml at freeze
-    A/  fly.yaml  null.yaml  ff.yaml  free.yaml
-    B/  fly.yaml  null.yaml  shuffle.yaml
-    C/  fly.yaml  dense_early.yaml  dense_late.yaml  null.yaml
-    matched/                     matcher output: <principle>/<arm>.matched.yaml
+    connectome.yaml              analysis settings (section 20 items 12, 13, 14, 20)
+    frozen.lock                  sha256 of every composed arm config and its source files at freeze
+    arm/A/  fly.yaml  null.yaml  ff.yaml  free.yaml
+    arm/B/  fly.yaml  null.yaml  shuffle.yaml
+    arm/C/  fly.yaml  dense_early.yaml  dense_late.yaml  null.yaml
+    matched/                     matcher output: <principle>/<arm>.yaml
   flyprior/
     __init__.py
     util/      seed.py  config.py  record.py  logging.py
@@ -89,11 +91,13 @@ flyprior/
 - `ruff check` and `ruff format --check` pass. `pytest -m "not slow"` runs in under two minutes on CPU. `pytest -m slow` includes the Hoeller cross-check and one-epoch smoke runs.
 - Hardware target: two RTX 4090-class GPUs or one A100. A single consumer GPU is supported if `configs/B/*.yaml` epochs are cut to 60 (section 16).
 - Determinism: set `torch.use_deterministic_algorithms(True, warn_only=True)`, `cudnn.benchmark=False`, and seed every RNG. bf16 autocast is on by default (section 20, item 19). Record the actual device, driver, and torch version in every run record.
-- No experiment tracker dependency. Logs go to `results/runs/*.json` and stdout. A `--wandb` flag may mirror metrics if the package is installed, but nothing reads from it.
+- wandb mirrors metrics for viewing (private project `flyprior`; run name = run id, group = arm). Run records in `results/runs/*.json` remain the only source for tables and figures; nothing reads from wandb. Tests run with `WANDB_MODE=disabled`. Stdout and file logs go through loguru. (Changed 4 Nov from "no experiment tracker"; `docs/decisions.md`.)
 
 ## 4. Configuration
 
-Plain YAML loaded by `flyprior.util.config` into a frozen dataclass tree. No Hydra. A run is fully determined by (config path, seed). Every config has:
+Hydra (hydra-core 1.3) composes the config (changed 4 Nov from plain YAML; `docs/decisions.md`). `configs/train.yaml` is the primary config; its defaults list pulls in `harness`, `harness.lr`, `connectome` and one arm, `arm/<principle>/<arm>.yaml`, which in turn pulls in its matcher output from `matched/` when it exists. Structured-config dataclasses registered in Hydra's ConfigStore define the schema. `flyprior.util.config` converts the composed config to a frozen dataclass tree, so library code never imports Hydra. Hydra runs with `hydra.job.chdir=false` and writes its own output under `results/hydra/<run_id>/`.
+
+A run is fully determined by (arm, seed): `python scripts/train.py arm=A/fly seed=0`. Every arm config has:
 
 ```yaml
 arm: A-fly                 # exact arm name, section 16
@@ -109,10 +113,9 @@ match:
   knobs:                   # search space for the matcher, section 7
     base_width: {min: 16, max: 160, step: 2}
     blocks_per_stage: {choices: [1, 2, 3]}
-train: inherit             # from configs/harness.yaml unless overridden (never per-arm)
 ```
 
-`flyprior.util.config.hash(config)` returns a sha256 of the canonical YAML. The freeze lock stores those hashes.
+Arm configs set only `arm`, `principle`, `dataset`, `model` and `match`; `train` always comes from `harness.yaml` (never per arm). `flyprior.util.config.hash(config)` returns a sha256 of the composed, resolved config as canonical YAML, without `seed`, `wandb` and `hydra`. The freeze lock stores those hashes.
 
 ## 5. Data
 
@@ -143,6 +146,8 @@ Augmentation lives in `flyprior/data/transforms.py` and is identical across arms
 | nir | B08, B8A | 7, 8 |
 | swir | B11, B12 | 11, 12 |
 | coastal_atmos | B01, B09, B10 | 0, 9, 10 |
+
+The tensor indices above assume B8A sits after B08. TorchGeo lists B8A last (indices nir 7, 12; swir 10, 11; coastal_atmos 0, 8, 9). `group_eurosat_bands.py` decides the order from the data (the 60 m bands B01, B09, B10 are the three smoothest) and stops if neither order fits; the indices in `groups.json` are the ones the code uses.
 
 The script also computes, on the train split, each group's mean absolute Pearson correlation with all bands outside the group and writes it to `groups.json`. Principle C uses that number to choose which two groups stay channel-pure (section 10, section 20 item 10).
 
@@ -451,7 +456,7 @@ If a Jetson is present, the same protocol runs there with its board power sensor
 
 ### 15.2 Design freeze (8 Nov)
 
-`scripts/freeze.py` requires `results/crosscheck/PASS`, `configs/harness.lr.yaml`, and a passing `check_match.py` for all three principles. It writes `configs/frozen.lock` (sha256 of every arm config, every matched config, `harness.yaml`, and `harness.lr.yaml`) and creates the git tag `design-freeze`. `scripts/check_frozen.py` recomputes the hashes and fails on any difference. Every training entrypoint calls it and refuses to run on failure unless `--post-freeze` is passed, which sets `post_freeze: true` in the run record and excludes the run from `make_tables.py`.
+`scripts/freeze.py` requires `configs/harness.lr.yaml` and a passing `check_match.py` for all three principles. It does not require `results/crosscheck/PASS` (changed 4 Nov; `docs/decisions.md`): nothing in training depends on the cross-check, the analysis settings in `configs/connectome.yaml` are frozen here with everything else, and `scripts/analyze.py` still refuses to run without PASS, so the cross-check always passes before any trained network is analyzed. It writes `configs/frozen.lock` (sha256 of every composed arm config, every matched config, `harness.yaml`, `harness.lr.yaml`, and `connectome.yaml`) and creates the git tag `design-freeze`. `scripts/check_frozen.py` recomputes the hashes and fails on any difference. Every training entrypoint calls it and refuses to run on failure unless `--post-freeze` is passed, which sets `post_freeze: true` in the run record and excludes the run from `make_tables.py`.
 
 ### 15.3 Long-or-short gate (14 Nov)
 
