@@ -168,3 +168,13 @@ def run_paths(cfg: RunCfg, overrides: list[str]) -> RunPaths:
     return RunPaths(
         run_id, kind, RESULTS / kind / f"{run_id}.json", RESULTS / "checkpoints" / run_id
     )
+
+
+def cfg_from_record(record: dict) -> RunCfg:
+    """The config a run was trained with, recomposed from its record; raises if configs have
+    changed since (the hash no longer matches)."""
+    extra = [o for o in record["overrides"] if override_key(o) not in ("arm", "seed")]
+    cfg = to_run_cfg(compose(record["arm"], record["seed"], extra))
+    if config_hash(cfg) != record["config_hash"]:
+        raise RuntimeError(f"{record['run_id']}: configs changed since this run was trained")
+    return cfg

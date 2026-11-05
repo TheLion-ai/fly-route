@@ -146,17 +146,16 @@ def load(
 def load_cifar100c(
     corruption: str, device, *, final: bool, record, severity: int = 3, root: Path | None = None
 ) -> Split:
-    """CIFAR-100-C test images of one corruption at one severity (10,000 per severity)."""
+    """CIFAR-100-C test images of one corruption at one severity."""
     root = root or data_root()
     TestGuard.check(final, record, "test")
     base = root / "CIFAR-100-C"
-    rows = slice((severity - 1) * 10_000, severity * 10_000)
-    x = np.load(base / f"{corruption}.npy", mmap_mode="r")[rows].transpose(0, 3, 1, 2)
+    images = np.load(base / f"{corruption}.npy", mmap_mode="r")
+    n = images.shape[0] // 5  # five severities stacked, 10,000 images each
+    rows = slice((severity - 1) * n, severity * n)
+    x = np.array(images[rows].transpose(0, 3, 1, 2))
     y = np.load(base / "labels.npy")[rows]
-    return Split(
-        torch.from_numpy(np.ascontiguousarray(x)).to(device),
-        torch.from_numpy(y.astype(np.int64)).to(device),
-    )
+    return Split(torch.from_numpy(x).to(device), torch.from_numpy(y.astype(np.int64)).to(device))
 
 
 def eurosat_band_stats(root: Path | None = None) -> tuple[list[float], list[float]]:

@@ -10,10 +10,10 @@ from flyprior.data.datasets import CIFAR100C, cache_path
 from flyprior.data.splits import write_split
 
 SHAPES = {  # name: (pool size, channels, side, classes)
-    "cifar100": (240, 3, 32, 100),
-    "tiny_imagenet": (240, 3, 64, 200),
-    "oxford_pet": (120, 3, 64, 37),
-    "eurosat": (200, 13, 64, 10),
+    "cifar100": (120, 3, 32, 100),
+    "tiny_imagenet": (100, 3, 64, 200),
+    "oxford_pet": (60, 3, 64, 37),
+    "eurosat": (60, 13, 64, 10),
 }
 
 

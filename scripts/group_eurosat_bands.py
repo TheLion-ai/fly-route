@@ -11,16 +11,19 @@ Writes, on the train split only:
   $FLYPRIOR_DATA/eurosat/groups.json      band order, group indices, out-of-group correlation,
                                           pure groups, and the order check
   $FLYPRIOR_DATA/eurosat/band_stats.json  per-band mean and std for normalization
+  configs/eurosat_groups.yaml             group indices and pure pair for the C arms
 """
 
 import json
 
 import numpy as np
 import tifffile
+import yaml
 from loguru import logger
 from tqdm import tqdm
 
 from flyprior.data.splits import data_root, load_split
+from flyprior.util.config import CONFIG_DIR
 
 ORDERS = {
     "spec": "B01 B02 B03 B04 B05 B06 B07 B08 B8A B09 B10 B11 B12".split(),
@@ -125,7 +128,20 @@ def main() -> None:
         )
         + "\n"
     )
-    logger.info(f"wrote {root / 'groups.json'} and {root / 'band_stats.json'}")
+    # The architecture reads its band groups and pure pair from config, frozen with the design.
+    cfg_path = CONFIG_DIR / "eurosat_groups.yaml"
+    eurosat = {
+        "provisional": False,
+        "band_order": order,
+        "groups": {g: v["indices"] for g, v in groups.items()},
+        "pure": pure,
+    }
+    cfg_path.write_text(
+        "# @package _global_\n# Written by scripts/group_eurosat_bands.py from "
+        "the train split. Do not edit by hand.\n"
+        + yaml.safe_dump({"eurosat": eurosat}, sort_keys=False)
+    )
+    logger.info(f"wrote {root / 'groups.json'}, {root / 'band_stats.json'} and {cfg_path}")
 
 
 if __name__ == "__main__":
