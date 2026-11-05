@@ -75,6 +75,8 @@ def effective_weight(
     seeded with weight 1 on each input node and summed within its group. `input_nodes`
     are node indices and `input_groups` their group labels (same length). Returns
     ``(labels, E)`` with labels the sorted unique groups and E of shape (n_groups, N).
+    Stops early once no weight is left to propagate, which on a DAG (a trimmed graph) is
+    exact: passing the node count as n_steps sums over all forward paths.
     """
     input_nodes = np.asarray(input_nodes, dtype=np.int64)
     labels, gidx = np.unique(np.asarray(input_groups), return_inverse=True)
@@ -85,6 +87,8 @@ def effective_weight(
     E = np.zeros_like(X)
     for _ in range(n_steps):
         X = (PT @ X.T).T
+        if not X.any():
+            break
         E += X
     return labels, E
 

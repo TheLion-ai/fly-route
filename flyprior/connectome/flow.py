@@ -185,18 +185,20 @@ def calibrate_theta(
     max_iter: int = 100,
     n_steps: int = N_STEPS,
     tol: float = 1e-6,
+    ftol: float = 0.0,
 ) -> float:
     """Bisect theta in log space so that ``statistic(flow_layers(...)) == target``.
 
     `statistic` maps the per-node layers to a number and must be non-decreasing in theta
     on [lo, hi] (a larger theta lowers every traversal probability). For networks it is
     the mean layer of a node set, with target 1.0 (SPEC section 20 item 13). Returns the
-    largest theta (to within rtol) with ``statistic <= target``, so a flat stretch at the
-    target resolves to its upper end. Raises ValueError if [lo, hi] does not bracket it.
+    largest theta (to within rtol) with ``statistic <= target + ftol``, so a flat stretch
+    at the target resolves to its upper end. Raises ValueError if [lo, hi] does not
+    bracket it.
     """
 
     def excess(theta: float) -> float:
-        return statistic(flow_layers(P, seeds, theta, n_steps, tol)) - target
+        return statistic(flow_layers(P, seeds, theta, n_steps, tol)) - target - ftol
 
     f_lo, f_hi = excess(lo), excess(hi)
     if not (f_lo <= 0 <= f_hi):
