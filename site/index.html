@@ -1,0 +1,893 @@
+<title>flyprior · Study progress and results</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: a lab atlas. One reading column under a sticky section index; on wide screens each
+   section's heading sits in the left margin like a plate label, the evidence to its right. */
+:root {
+  --bg: #f1f3f5; --surface: #fbfcfd; --sunk: #e7ebef; --ink: #0f141b; --ink-2: #465160; --muted: #727d8a;
+  --line: #dbe0e6; --line-strong: #bec6cf; --accent: #3443b8; --accent-wash: #e3e6f8;
+  --c1: #2a78d6; --c2: #eb6834; --c3: #1baf7a; --c4: #eda100;
+  --seq1: #cde2fb; --seq2: #86b6ef; --seq3: #2a78d6; --seq4: #184f95;
+  --on-seq1: #0f141b; --on-seq2: #0f141b; --on-seq3: #ffffff; --on-seq4: #ffffff;
+  --good: #0ca30c; --good-ink: #006300; --good-wash: #dcefdc;
+  --warn: #fab219; --warn-ink: #7d5200; --warn-wash: #fbefd0; --crit: #d03b3b;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --radius: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1115; --surface: #151a20; --sunk: #1d232b; --ink: #e8ecf1; --ink-2: #aeb7c3; --muted: #7f8a97;
+    --line: #262d36; --line-strong: #37414d; --accent: #9ea8ff; --accent-wash: #1f2443;
+    --c1: #3987e5; --c2: #d95926; --c3: #199e70; --c4: #c98500;
+    --seq1: #17314f; --seq2: #1c5cab; --seq3: #3987e5; --seq4: #9ec5f4;
+    --on-seq1: #e8ecf1; --on-seq2: #ffffff; --on-seq3: #ffffff; --on-seq4: #0e1115;
+    --good-ink: #3fc23f; --good-wash: #153019; --warn-ink: #f5c04d; --warn-wash: #33290f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1115; --surface: #151a20; --sunk: #1d232b; --ink: #e8ecf1; --ink-2: #aeb7c3; --muted: #7f8a97;
+  --line: #262d36; --line-strong: #37414d; --accent: #9ea8ff; --accent-wash: #1f2443;
+  --c1: #3987e5; --c2: #d95926; --c3: #199e70; --c4: #c98500;
+  --seq1: #17314f; --seq2: #1c5cab; --seq3: #3987e5; --seq4: #9ec5f4;
+  --on-seq1: #e8ecf1; --on-seq2: #ffffff; --on-seq3: #ffffff; --on-seq4: #0e1115;
+  --good-ink: #3fc23f; --good-wash: #153019; --warn-ink: #f5c04d; --warn-wash: #33290f;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body); -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+code, .mono { font-family: var(--mono); font-size: 0.86em; }
+h1, h2, h3 { font-family: var(--display); font-weight: 650; letter-spacing: -0.01em; text-wrap: balance; margin: 0; }
+h2 { font-size: 30px; line-height: 1.15; }
+h3 { font-size: 20px; line-height: 1.25; }
+p { margin: 0; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.muted { color: var(--muted); }
+.ink2 { color: var(--ink-2); }
+.eyebrow { font: 500 12px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Top bar */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; gap: 20px; padding-block: 10px; }
+.brand { font: 650 17px/1 var(--display); color: var(--ink); text-decoration: none; letter-spacing: -0.01em; }
+.top nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.top nav a { font-size: 13.5px; color: var(--ink-2); text-decoration: none; padding: 5px 10px; border-radius: 999px; white-space: nowrap; }
+.top nav a:hover { background: var(--sunk); color: var(--ink); }
+.top .stamp { margin-left: auto; font: 12px var(--mono); color: var(--muted); white-space: nowrap; }
+@media (max-width: 760px) { .top .stamp { display: none; } }
+
+/* Hero */
+.hero { padding-block: 56px 40px; display: grid; gap: 28px; }
+.hero h1 { font-size: clamp(44px, 7vw, 76px); line-height: 0.95; font-weight: 700; letter-spacing: -0.03em; }
+.hero h1 span { color: var(--muted); font-weight: 500; }
+.hero .lede { font-size: 19px; line-height: 1.5; max-width: 62ch; color: var(--ink-2); }
+.hero .lede b { color: var(--ink); font-weight: 600; }
+.figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line-strong); }
+.figures > div { padding: 14px 18px 4px 0; display: grid; gap: 2px; align-content: start; }
+.figures > div + div { padding-left: 18px; border-left: 1px solid var(--line); }
+.figures .v { font: 600 34px/1.1 var(--display); letter-spacing: -0.02em; }
+.figures .v small { font-size: 16px; color: var(--muted); font-weight: 500; }
+.figures .l { font-size: 13px; color: var(--ink-2); }
+@media (max-width: 760px) { .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); } .figures > div:nth-child(3) { border-left: 0; padding-left: 0; } }
+.next { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; font-size: 15px; }
+.next b { font-weight: 600; }
+
+/* Sections */
+.sec { border-top: 1px solid var(--line-strong); padding-block: 48px; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 24px 40px; scroll-margin-top: 56px; }
+.sec-head { display: grid; gap: 10px; align-content: start; }
+.sec-head p { font-size: 14px; color: var(--ink-2); }
+.sec-body { display: grid; gap: 36px; min-width: 0; }
+@media (max-width: 900px) { .sec { grid-template-columns: minmax(0, 1fr); } }
+.block { display: grid; gap: 14px; min-width: 0; }
+.block > header { display: grid; gap: 4px; }
+.block > header p { color: var(--ink-2); max-width: 70ch; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; min-width: 0; }
+.scroll { overflow-x: auto; }
+svg { display: block; overflow: visible; }
+svg text { font-family: var(--body); }
+.t-ink { fill: var(--ink); } .t-ink2 { fill: var(--ink-2); } .t-muted { fill: var(--muted); }
+.t-mono { font-family: var(--mono); }
+.halo { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+
+/* Legends and chips */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.key { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+.key.line { height: 0; width: 22px; border-top: 2px solid; border-radius: 0; }
+.key.dash { border-top-style: dashed; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font: 500 12px/1 var(--mono); letter-spacing: 0.02em; padding: 5px 9px 5px 7px; border-radius: 999px; white-space: nowrap; border: 1px solid transparent; }
+.chip i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.chip.done { background: var(--good-wash); color: var(--good-ink); } .chip.done i { background: var(--good); }
+.chip.active { background: var(--accent-wash); color: var(--accent); } .chip.active i { background: conic-gradient(var(--accent) 0 50%, transparent 0); border: 1.5px solid var(--accent); }
+.chip.late { background: var(--warn-wash); color: var(--warn-ink); } .chip.late i { background: var(--warn); border-radius: 2px; transform: rotate(45deg); }
+.chip.todo { color: var(--muted); border-color: var(--line-strong); } .chip.todo i { border: 1.5px solid var(--muted); }
+.chip.support { background: var(--good-wash); color: var(--good-ink); } .chip.support i { background: var(--good); }
+.chip.inconclusive { background: var(--warn-wash); color: var(--warn-ink); } .chip.inconclusive i { background: var(--warn); }
+.chip.null { background: var(--sunk); color: var(--ink); } .chip.null i { background: var(--ink-2); border-radius: 1px; height: 2px; }
+.chip.missing { color: var(--muted); border-color: var(--line-strong); } .chip.missing i { border: 1.5px dashed var(--muted); }
+
+/* Progress */
+.ms-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.ms { display: grid; grid-template-columns: 64px 118px minmax(0, 1fr) minmax(0, 220px); gap: 4px 16px; align-items: center; padding-block: 10px; border-top: 1px solid var(--line); }
+.ms time { font: 500 13px var(--mono); color: var(--ink-2); }
+.ms .what b { font-weight: 600; display: block; }
+.ms .what code { color: var(--muted); }
+.ms .aside { font-size: 13px; color: var(--ink-2); display: grid; gap: 4px; }
+.ms.done .what b { color: var(--ink-2); }
+@media (max-width: 680px) { .ms { grid-template-columns: 56px minmax(0, 1fr); } .ms .chip { justify-self: start; } .ms .what, .ms .aside { grid-column: 2; } }
+.bar { height: 6px; background: var(--sunk); border-radius: 3px; overflow: hidden; }
+.bar > div { height: 100%; background: var(--accent); border-radius: 3px; }
+
+.grids { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+@media (max-width: 1000px) { .grids { grid-template-columns: minmax(0, 1fr); } }
+.rg h4 { margin: 0 0 8px; font: 600 14px var(--body); display: flex; justify-content: space-between; gap: 8px; }
+.rg h4 span { font: 400 12px var(--mono); color: var(--muted); }
+.rg-row { display: grid; grid-template-columns: 98px repeat(8, minmax(0, 24px)); gap: 3px; align-items: center; margin-bottom: 3px; }
+.rg-row .arm { font: 11.5px var(--mono); color: var(--ink-2); white-space: nowrap; }
+.rg-row.seeds div { font: 10.5px var(--mono); color: var(--muted); text-align: center; }
+.cell { height: 20px; border-radius: 4px; border: 1px solid var(--line-strong); background: var(--surface); }
+.cell.s2 { background: var(--seq2); border-color: var(--seq2); }
+.cell.s3 { background: var(--seq3); border-color: var(--seq3); }
+.cell.s4 { background: var(--seq4); border-color: var(--seq4); }
+.cell.fail { border: 2px solid var(--crit); }
+.cell.lock { border-style: dashed; }
+
+/* Principles */
+.principle { display: grid; gap: 18px; }
+.p-head { display: flex; gap: 16px; align-items: center; }
+.p-letter { font: 700 44px/1 var(--display); width: 56px; height: 56px; display: grid; place-items: center; border: 1.5px solid var(--ink); border-radius: 10px; flex: none; }
+.p-head .eyebrow { margin-top: 4px; }
+.p-map { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.p-map > div { padding: 14px 16px; display: grid; gap: 8px; align-content: start; }
+.p-map > div + div { border-left: 1px solid var(--line); }
+.p-map ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; color: var(--ink-2); }
+.p-map .eyebrow { font-size: 11px; }
+@media (max-width: 760px) { .p-map { grid-template-columns: minmax(0, 1fr); } .p-map > div + div { border-left: 0; border-top: 1px solid var(--line); } }
+figure { margin: 0; display: grid; gap: 10px; min-width: 0; }
+figcaption { font-size: 13px; color: var(--ink-2); max-width: 75ch; }
+.dg-row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.dg-row > figure { flex: 1 1 220px; }
+
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th { text-align: left; font: 500 11.5px var(--mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.mono, td .mono { white-space: nowrap; }
+td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+
+.sharebars { display: grid; gap: 8px; }
+.sb-row { display: grid; grid-template-columns: minmax(120px, 210px) minmax(0, 1fr); gap: 14px; align-items: center; }
+.sb-label { font-size: 13.5px; line-height: 1.3; }
+.sb-label small { display: block; color: var(--muted); font-size: 12px; }
+.sb-bar { display: flex; gap: 2px; height: 26px; }
+.seg { display: grid; place-items: center; min-width: 0; font: 500 12px var(--mono); color: #ffffff; }
+.seg:first-child { border-radius: 4px 0 0 4px; } .seg:last-child { border-radius: 0 4px 4px 0; }
+.seg-ff { background: var(--c1); } .seg-lat { background: var(--c2); } .seg-fb { background: var(--c3); }
+.sb-empty { height: 26px; border: 1px dashed var(--line-strong); border-radius: 4px; display: flex; align-items: center; padding-inline: 10px; font-size: 12.5px; color: var(--muted); }
+@media (max-width: 560px) { .sb-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0; border-top: 1px solid var(--line); }
+.kv > div { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); display: grid; gap: 2px; }
+.kv dt { font-size: 12.5px; color: var(--muted); }
+.kv dd { margin: 0; font: 500 14px var(--mono); }
+
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; counter-reset: st; }
+.steps li { counter-increment: st; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: grid; gap: 6px; align-content: start; font-size: 13.5px; color: var(--ink-2); position: relative; }
+.steps li::before { content: counter(st); font: 600 12px var(--mono); color: var(--muted); }
+.steps li b { color: var(--ink); font-weight: 600; font-size: 14.5px; }
+.steps li code { color: var(--ink); }
+@media (max-width: 1000px) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .steps { grid-template-columns: minmax(0, 1fr); } }
+
+.two { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 900px) { .two { grid-template-columns: minmax(0, 1fr); } }
+
+.hyp { display: grid; gap: 12px; padding-block: 20px; border-top: 1px solid var(--line); }
+.hyp-head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; }
+.hyp-id { font: 600 15px var(--mono); }
+.hyp-head h3 { font-size: 18px; flex: 1 1 260px; }
+.crit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; font-size: 13.5px; color: var(--ink-2); }
+.crit b { color: var(--ink); font-weight: 600; }
+@media (max-width: 680px) { .crit { grid-template-columns: minmax(0, 1fr); } }
+.callout { border-left: 3px solid var(--line-strong); padding: 4px 0 4px 16px; color: var(--ink-2); max-width: 75ch; }
+.empty { border: 1px dashed var(--line-strong); border-radius: var(--radius); padding: 18px; color: var(--muted); font-size: 14px; }
+
+details.dec { border-top: 1px solid var(--line); }
+details.dec summary { cursor: pointer; padding: 10px 0; display: flex; gap: 14px; align-items: baseline; list-style: none; }
+details.dec summary::-webkit-details-marker { display: none; }
+details.dec summary::before { content: "+"; font: 500 14px var(--mono); color: var(--muted); width: 12px; flex: none; }
+details.dec[open] summary::before { content: "−"; }
+details.dec summary span { font-weight: 500; }
+details.dec .body { padding: 0 0 16px 26px; display: grid; gap: 10px; color: var(--ink-2); font-size: 14px; max-width: 78ch; }
+details.dec .body ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+details.plain summary { cursor: pointer; font-size: 13.5px; color: var(--accent); padding-block: 4px; }
+.commits { list-style: none; margin: 0; padding: 0; font-size: 13.5px; display: grid; }
+.commits li { display: grid; grid-template-columns: 70px 128px minmax(0, 1fr); gap: 12px; padding-block: 6px; border-top: 1px solid var(--line); }
+.commits li .mono { color: var(--muted); }
+@media (max-width: 600px) { .commits li { grid-template-columns: 64px minmax(0, 1fr); } .commits li .when { display: none; } }
+
+footer { border-top: 1px solid var(--line-strong); padding-block: 28px 48px; font-size: 13px; color: var(--muted); display: grid; gap: 6px; }
+#tip { position: fixed; z-index: 20; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12.5px; line-height: 1.45; padding: 8px 10px; border-radius: 6px; max-width: 280px; box-shadow: 0 4px 16px rgba(0,0,0,0.18); }
+#tip b { font-weight: 600; }
+.nodata { padding: 40px 0; color: var(--ink-2); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#overview">flyprior</a>
+    <nav aria-label="Sections">
+      <a href="#progress">Progress</a>
+      <a href="#approach">Approach</a>
+      <a href="#metrics">Connectome metrics</a>
+      <a href="#experiments">Experiments</a>
+      <a href="#results">Results</a>
+      <a href="#log">Decision log</a>
+    </nav>
+    <span class="stamp" id="stamp"></span>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <p class="nodata">Loading the project state from <code>data.js</code>. If this stays, run <code>uv run python scripts/make_site.py</code> to generate it.</p>
+</main>
+<div id="tip" role="tooltip" hidden></div>
+
+<script src="data.js"></script>
+<script>
+(() => {
+const S = window.SITE;
+if (!S) return;
+
+/* ---------- helpers ---------- */
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const tipAttr = html => `data-tip="${esc(html)}"`;
+const pct = (x, d = 1) => x == null ? "–" : (100 * x).toFixed(d);
+const spct = (x, d = 1) => x == null ? "–" : (x >= 0 ? "+" : "−") + Math.abs(100 * x).toFixed(d) + "%";
+const sgn = (x, d = 2) => x == null ? "–" : (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(d);
+const big = n => n == null ? "–" : n >= 1e9 ? (n / 1e9).toFixed(2) + " G" : n >= 1e5 ? (n / 1e6).toFixed(2) + " M" : n.toLocaleString("en-US");
+const day = iso => new Date(iso.slice(0, 10) + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const KIND = { ff: "Feedforward", lat: "Lateral", fb: "Feedback" };
+const DIMS = { "params+flops": "weights + computation", flops: "computation only", target: "reference model" };
+const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+const ARMS = S.arms, ALL_ARMS = Object.values(ARMS).flat();
+const runsById = Object.fromEntries(S.runs.runs.map(r => [r.run_id, r]));
+const gridStatus = Object.assign({}, ...Object.values(S.grid));
+const HYP = S.hypotheses.hypotheses;
+const VERDICT = Object.fromEntries(S.verdicts.map(v => [v.id, v]));
+const DATASET = { cifar100: "CIFAR-100", tiny_imagenet: "Tiny-ImageNet", eurosat: "EuroSAT" };
+const armColor = (p, arm) => `var(--c${ARMS[p].indexOf(arm) + 1})`;
+const todayISO = (() => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); })();
+const daysBetween = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 864e5);
+const chip = (cls, label) => `<span class="chip ${cls}"><i aria-hidden="true"></i>${esc(label)}</span>`;
+const VLABEL = { support: "Support", inconclusive: "Inconclusive", null: "Null", missing: "Awaiting runs" };
+function md(text) {
+  const inline = t => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  return text.split(/\n\s*\n/).map(par => {
+    const lines = par.split("\n");
+    if (lines.every(l => /^\s*[-*] /.test(l) || /^\s{2,}/.test(l))) {
+      const items = []; lines.forEach(l => /^\s*[-*] /.test(l) ? items.push(l.replace(/^\s*[-*] /, "")) : items[items.length - 1] += " " + l.trim());
+      return `<ul>${items.map(i => `<li>${inline(i)}</li>`).join("")}</ul>`;
+    }
+    return `<p>${inline(par.replace(/\n/g, " "))}</p>`;
+  }).join("");
+}
+function niceTicks(lo, hi, n = 6) {
+  const raw = (hi - lo) / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6));
+  return out;
+}
+
+/* ---------- copy ---------- */
+const P = {
+  A: {
+    name: "A · Balance forward, sideways, and backward signals",
+    data: "CIFAR-100: classify images into 100 categories; test damaged images with CIFAR-100-C",
+    fly: ["In the optic lobe, the fly’s visual processing region, 45% of connections carry signals forward, 43% sideways within a processing level, and 12% backward.",
+          "81% of forward connections increase activity (excitatory); 69% of backward connections reduce it (inhibitory).",
+          "Forward and backward signals mostly pass through different neurons."],
+    built: ["Three stages unrolled over three timesteps; parameters split 45/43/12 across feedforward, lateral and feedback blocks.",
+            "Feedback gate per channel: 31% additive, 69% inhibitory (half subtractive, half divisive). Lateral gate 50/50.",
+            "Feedforward and feedback read disjoint channel slices (25% of stages 2 and 3)."],
+    controls: ["A-null keeps every block and permutes the three shares across kinds, with random gate signs.",
+               "A-ff puts everything in feedforward blocks, one timestep, widened to the same unrolled FLOPs.",
+               "A-free has the same blocks in equal thirds with no gates. It exists to measure where training moves the share (A3)."],
+    arms: {
+      "A-fly": "45/43/12 split, 31/69 feedback gate, 50/50 lateral gate, disjoint slices",
+      "A-null": "Same blocks; shares permuted across kinds per seed; random gate signs",
+      "A-ff": "All parameters feedforward, one timestep, no gates",
+      "A-free": "Same blocks, equal thirds, no gates, no slices (measurement arm)",
+    },
+  },
+  B: {
+    name: "B · Keep more units for fine visual detail",
+    data: "Tiny-ImageNet: classify images; Oxford-IIIT Pet: identify the pixels belonging to a pet",
+    fly: ["Receptive-field size tracks how many neurons a cell type has (r = −0.36) more than its depth (r = 0.30).",
+          "Every pathway class spans more than 10× in receptive-field size.",
+          "Hundreds of high-resolution neurons persist at every depth."],
+    built: ["Four resolution groups (64, 32, 16, 8 px) exist at every stage.",
+            "Channels C, 2C, 4C, 8C: each halving of resolution halves the unit count, so the sharpest group is the most numerous.",
+            "After each processing block, every resolution group shares information with every other group."],
+    controls: ["B-null is a conventional pyramid: one resolution per stage over the same four resolutions, four stages.",
+               "B-shuffle keeps the four groups and permutes the channel vector across resolutions per seed (matched on FLOPs)."],
+    arms: {
+      "B-fly": "Four resolution groups per stage, channels C, 2C, 4C, 8C, exchange after every block",
+      "B-null": "Pyramid, one resolution per stage (64 → 8), four stages",
+      "B-shuffle": "Four groups per stage, channel vector permuted across resolutions",
+    },
+  },
+  C: {
+    name: "C · Use fewer input groups in later stages",
+    data: "EuroSAT: classify satellite images using 13 wavelength bands, arranged into five groups",
+    fly: ["Central-brain visual neurons draw on fewer effective input channels than optic-lobe projection neurons (median 3.2 vs 4.1 of 8).",
+          "Single-channel pathways survive many synapses.",
+          "The optic-lobe to central-brain mapping is sparse and block-structured."],
+    built: ["The first stage has five separate processing paths (towers), one for each group of satellite wavelength bands.",
+            "A fixed connection pattern (gate) keeps two paths limited to one input group each; three other paths each combine two groups.",
+            "In the third stage, the paths that mix groups exchange information through just four feature channels (a bottleneck). The two single-group paths stay separate."],
+    controls: ["C-dense-early concatenates all 13 bands at the input.",
+               "C-dense-late keeps five towers to the end and fuses them only at the head.",
+               "C-null keeps the gate's sparsity and draws the assignment per seed."],
+    arms: {
+      "C-fly": "Five channel-pure towers, sparse gate, four-channel bottleneck for mixed towers",
+      "C-dense-early": "All 13 bands concatenated at the input, plain three-stage network",
+      "C-dense-late": "Five towers through all stages, fused at the head",
+      "C-null": "C-fly's gate sparsity, group assignment drawn per seed",
+    },
+  },
+};
+const HTITLE = {
+  A1: "Does A-fly classify CIFAR-100 images more accurately?",
+  A2: "Does A-fly cope better with damaged images?",
+  A3: "Does A-free learn the fly’s balance of connection directions?",
+  B1: "Does B-fly improve image classification and pet outlines?",
+  B2: "Is the area a unit sees more closely related to unit count than depth?",
+  C1: "Does C-fly classify satellite images better when input bands are missing?",
+  C2: "Do later stages rely on fewer input groups?",
+  C3: "Do units with similar input profiles connect more strongly?",
+};
+const MLABEL = {
+  cifar100_top1: "CIFAR-100 top-1 gain over the control (points)",
+  cifar100c_sev3_drop: "CIFAR-100-C severity-3 drop, reduction vs the control (points)",
+  tinyimagenet_top1: "Tiny-ImageNet top-1 gain (points)",
+  pet_miou: "Pet segmentation mIoU gain (points)",
+  eurosat_top1: "EuroSAT top-1 gain (points)",
+  eurosat_top1_one_group_dropped: "EuroSAT top-1 with one band group dropped, gain (points)",
+};
+
+/* ---------- state ---------- */
+function runState(arm, seed) {
+  const id = `${arm}-s${seed}`, r = runsById[id], g = gridStatus[id];
+  if (!r) return g === "running" ? { cls: "run", frac: 0, label: "starting" } : g === "failed" ? { cls: "fail", label: "failed" } : { cls: "", label: "not started" };
+  if (!r.finished) return { cls: "run", frac: r.val_top1.length / r.epochs, label: `training, epoch ${r.val_top1.length} of ${r.epochs}` };
+  const analyzed = r.test && r.connectome && (arm[0] !== "B" || r.segmentation);
+  if (analyzed) return { cls: "s4", label: "tested and analyzed" };
+  if (r.test) return { cls: "s3", label: "tested" };
+  return { cls: "s2", label: "trained" };
+}
+const finishedRuns = S.runs.runs.filter(r => r.finished).length;
+const totalRuns = ALL_ARMS.length * S.seeds.length;
+const msDone = S.milestones.filter(m => m.status === "done").length;
+const nextMs = S.milestones.find(m => m.status !== "done");
+
+/* ---------- hero ---------- */
+function hero() {
+  const left = daysBetween(todayISO, S.deadline);
+  const cc = S.crosscheck;
+  return `<section class="hero" id="overview">
+    <div class="eyebrow">AAAI 2027 NeuroAI workshop study · 2 to 19 November 2026</div>
+    <h1>flyprior <span>can fly brain wiring help AI see?</span></h1>
+    <p class="lede">We are testing whether three patterns in the fruit fly’s visual brain can help small AI models recognize images. Each model has about 1 to 1.5 million adjustable weights. We compare fly-inspired models with other models that use similar amounts of computation, and usually similar numbers of weights. We also ask: <b>do models develop fly-like wiring patterns as they learn?</b> The fly reference comes from Hoeller et al., <i>Cell</i> 2026. This page tracks the study’s progress; planned tests are not completed findings.</p>
+    <div class="figures">
+      <div><span class="v num">${left >= 0 ? left : 0} <small>days</small></span><span class="l">to the deadline, ${day(S.deadline)}</span></div>
+      <div><span class="v num">${msDone}<small> / ${S.milestones.length}</small></span><span class="l">milestones done</span></div>
+      <div><span class="v num">${finishedRuns}<small> / ${totalRuns}</small></span><span class="l">training runs finished</span></div>
+      <div><span class="v num">${cc ? cc.spearman.toFixed(4) : "–"}</span><span class="l">Agreement with published fly processing layers (Spearman correlation; 1 = perfect agreement)</span></div>
+    </div>
+    ${nextMs ? `<div class="next"><span class="eyebrow">Next</span><b>${esc(nextMs.title)}</b><span class="muted">due ${day(nextMs.due)} · done when <code>${esc(nextMs.check)}</code></span></div>` : ""}
+  </section>`;
+}
+
+/* ---------- progress ---------- */
+function timeline() {
+  const start = "2026-11-02", end = S.deadline, n = daysBetween(start, end);
+  const W = 1000, x0 = 24, x1 = W - 24, X = iso => x0 + daysBetween(start, iso) / n * (x1 - x0);
+  const base = 92, stack = {};
+  let s = `<svg viewBox="0 0 ${W} 132" style="min-width:640px;width:100%" role="img" aria-label="Milestones on a timeline from 2 to 20 November">`;
+  const tIdx = daysBetween(start, todayISO);
+  if (tIdx >= 0 && tIdx <= n) {
+    const tx = X(todayISO);
+    s += `<rect x="${x0}" y="${base - 2}" width="${tx - x0}" height="4" rx="2" style="fill:var(--accent)"/>`;
+  }
+  s += `<line x1="${x0}" x2="${x1}" y1="${base}" y2="${base}" style="stroke:var(--line-strong);stroke-width:1"/>`;
+  for (let i = 0; i <= n; i++) {
+    const d = new Date(Date.parse(start + "T12:00:00Z") + i * 864e5), iso = d.toISOString().slice(0, 10), x = X(iso);
+    s += `<line x1="${x}" x2="${x}" y1="${base}" y2="${base + 5}" style="stroke:var(--line-strong)"/>`;
+    s += `<text x="${x}" y="${base + 20}" text-anchor="middle" class="t-muted t-mono" font-size="11">${d.getUTCDate()}</text>`;
+  }
+  s += `<text x="${x0}" y="${base + 36}" class="t-muted" font-size="11">November</text>`;
+  S.milestones.forEach(m => {
+    const k = stack[m.due] = (stack[m.due] || 0) + 1, x = X(m.due), y = base - 4 - k * 15;
+    const fill = { done: "var(--good)", active: "var(--accent)", late: "var(--warn)", todo: "var(--surface)" }[m.status];
+    const stroke = m.status === "todo" ? "var(--muted)" : "var(--surface)";
+    s += `<circle cx="${x}" cy="${y}" r="5.5" style="fill:${fill};stroke:${stroke};stroke-width:${m.status === "todo" ? 1.5 : 2}" ${tipAttr(`<b>${esc(m.title)}</b><br>due ${day(m.due)} · ${esc(m.status)}`)}/>`;
+  });
+  if (tIdx >= 0 && tIdx <= n) {
+    const tx = X(todayISO);
+    s += `<line x1="${tx}" x2="${tx}" y1="4" y2="${base + 6}" style="stroke:var(--accent);stroke-width:1.5"/>`;
+    s += `<text x="${tx + 6}" y="12" class="t-ink" font-size="12" font-weight="600">today</text>`;
+  }
+  const dx = X(end);
+  s += `<path d="M${dx},${base} V18 h-30 v-12 h30" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><text x="${dx - 34}" y="15" text-anchor="end" class="t-ink" font-size="12" font-weight="600">deadline</text>`;
+  return s + `</svg>`;
+}
+function milestoneList() {
+  const lab = { done: "Done", active: "In progress", late: "Late", todo: "Upcoming" };
+  return `<ol class="ms-list">${S.milestones.map(m => {
+    const p = m.progress;
+    const aside = [
+      p ? `<div class="num">${p.done} / ${p.total} ${esc(p.unit)}</div><div class="bar" role="img" aria-label="${p.done} of ${p.total}"><div style="width:${100 * p.done / p.total}%"></div></div>` : "",
+      m.detail ? `<div>${esc(m.detail)}</div>` : "",
+    ].join("");
+    return `<li class="ms ${m.status}"><time datetime="${m.due}">${day(m.due)}</time>${chip(m.status, lab[m.status])}<div class="what"><b>${esc(m.title)}</b><code>${esc(m.check)}</code></div><div class="aside">${aside}</div></li>`;
+  }).join("")}</ol>`;
+}
+function runGrids() {
+  return `<div class="grids">${Object.entries(ARMS).map(([p, arms]) => {
+    const ds = S.architecture[arms[0]].dataset, done = arms.flatMap(a => S.seeds.map(s => runState(a, s))).filter(x => ["s2", "s3", "s4"].includes(x.cls)).length;
+    return `<div class="rg"><h4>Principle ${p}<span>${DATASET[ds]} · ${done}/${arms.length * 8}</span></h4>
+      <div class="rg-row seeds"><div></div>${S.seeds.map(s => `<div>${s}</div>`).join("")}</div>
+      ${arms.map(a => `<div class="rg-row"><div class="arm">${a}</div>${S.seeds.map(s => {
+        const st = runState(a, s);
+        const style = st.cls === "run" ? `style="background:linear-gradient(to top, var(--seq2) ${Math.round(st.frac * 100)}%, var(--surface) 0)"` : "";
+        return `<div class="cell ${st.cls}" ${style} ${tipAttr(`<b>${a} seed ${s}</b><br>${st.label}`)}></div>`;
+      }).join("")}</div>`).join("")}
+    </div>`;
+  }).join("")}</div>
+  <div class="legend"><span><i class="key" style="border:1px solid var(--line-strong)"></i>Not started</span><span><i class="key" style="background:linear-gradient(to top,var(--seq2) 50%,transparent 0);border:1px solid var(--line-strong)"></i>Training (fill = epochs done)</span><span><i class="key" style="background:var(--seq2)"></i>Trained</span><span><i class="key" style="background:var(--seq3)"></i>Test evaluated</span><span><i class="key" style="background:var(--seq4)"></i>Tested and analyzed${""}</span></div>`;
+}
+function progress() {
+  return `<section class="sec" id="progress">
+    <div class="sec-head"><div class="eyebrow">Progress</div><h2>Where the study stands</h2><p>This section shows completed work, upcoming deadlines, and training progress. Status comes from saved project files and run records.</p></div>
+    <div class="sec-body">
+      <div class="block"><header><h3>Milestones and deadlines</h3><p>Dates show when each milestone is due. The file or check beneath each title is the evidence required to mark it complete. Hover over a timeline dot for its milestone.</p></header><div class="scroll">${timeline()}</div>${milestoneList()}</div>
+      <div class="block"><header><h3>Training grid</h3><p>Each row is a model variant, called an arm. Each column is one of eight repeat runs, numbered 0–7. Each repeat uses a different random seed, which sets the initial weights and any randomized wiring. The fill shows how far that run has progressed. Model names are explained in Approach below.</p></header>${runGrids()}</div>
+    </div>
+  </section>`;
+}
+
+/* ---------- approach: diagrams ---------- */
+function marker(id, color) {
+  return `<marker id="${id}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" style="fill:${color}"/></marker>`;
+}
+function diagramA() {
+  const r = S.architecture["A-fly"].realization[0], W = r.widths;
+  const cx = { stem: 92, 1: 216, 2: 340, 3: 464, head: 590 }, ry = [62, 152, 242], nw = 78, nh = 34;
+  let s = `<svg viewBox="0 0 640 276" style="min-width:540px;width:100%" role="img" aria-label="A-fly unrolled over three timesteps with feedforward, lateral and feedback connections">
+    <defs>${marker("ah-ff", "var(--c1)")}${marker("ah-lat", "var(--c2)")}${marker("ah-fb", "var(--c3)")}${marker("ah-ink", "var(--ink-2)")}</defs>`;
+  [["stem", "input"], [1, "stage 1"], [2, "stage 2"], [3, "stage 3"], ["head", "readout"]].forEach(([k, t]) => s += `<text x="${cx[k]}" y="22" text-anchor="middle" class="t-muted" font-size="12">${t}</text>`);
+  ry.forEach((y, t) => s += `<text x="10" y="${y + 4}" class="t-muted t-mono" font-size="12">t=${t + 1}</text>`);
+  const L = (x1, y1, x2, y2, kind, dash) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:var(--${kind === "ff" ? "c1" : kind === "lat" ? "c2" : "c3"});stroke-width:2;${dash ? "stroke-dasharray:5 4;" : ""}" marker-end="url(#ah-${kind})"/>`;
+  ry.forEach((y, t) => {
+    [["stem", 1], [1, 2], [2, 3]].forEach(([a, b]) => s += L(cx[a] + nw / 2, y, cx[b] - nw / 2 - 1, y, "ff"));
+    if (t < 2) {
+      [1, 2, 3].forEach(k => s += L(cx[k], y + nh / 2, cx[k], ry[t + 1] - nh / 2 - 1, "lat"));
+      [1, 2].forEach(k => s += L(cx[k + 1] - 26, y + nh / 2, cx[k] + 26, ry[t + 1] - nh / 2 - 1, "fb", true));
+    }
+  });
+  s += `<line x1="${cx[3] + nw / 2}" y1="${ry[2]}" x2="${cx.head - 30}" y2="${ry[2]}" style="stroke:var(--ink-2);stroke-width:1.5" marker-end="url(#ah-ink)"/>`;
+  const node = (x, y, label, w = nw) => `<rect x="${x - w / 2}" y="${y - nh / 2}" width="${w}" height="${nh}" rx="6" style="fill:var(--surface);stroke:var(--line-strong)"/><text x="${x}" y="${y + 4}" text-anchor="middle" class="t-ink t-mono" font-size="12">${label}</text>`;
+  ry.forEach(y => { s += node(cx.stem, y, "stem"); [1, 2, 3].forEach(k => s += node(cx[k], y, `${W[k - 1]} ch`)); });
+  s += node(cx.head, ry[2], "head", 60);
+  return s + `</svg>`;
+}
+function splitColumns(reals) {
+  const H = 64, w = 20, gap = 14;
+  let s = `<svg viewBox="0 0 ${reals.length * (w + gap)} ${H + 22}" style="width:${reals.length * (w + gap)}px;max-width:100%" role="img" aria-label="A-null parameter split per seed">`;
+  reals.forEach((r, i) => {
+    let y = 0; const x = i * (w + gap);
+    ["ff", "lat", "fb"].forEach((k, j) => {
+      const h = r.kind_split[j] * H;
+      s += `<rect x="${x}" y="${y}" width="${w}" height="${Math.max(0, h - 2)}" rx="2" style="fill:var(--c${j + 1})" ${tipAttr(`<b>A-null seed ${i}</b><br>FF ${pct(r.kind_split[0], 0)} · lat ${pct(r.kind_split[1], 0)} · FB ${pct(r.kind_split[2], 0)}`)}/>`;
+      y += h;
+    });
+    s += `<text x="${x + w / 2}" y="${H + 16}" text-anchor="middle" class="t-muted t-mono" font-size="11">${i}</text>`;
+  });
+  return s + `</svg>`;
+}
+function resGrid(arm, title, caption) {
+  const a = S.architecture[arm], res = [64, 32, 16, 8], real = a.realization[0];
+  const multi = a.model.type === "multires", nStages = multi ? 3 : a.model.widths.length;
+  const widths = multi ? real.widths : a.model.widths;
+  const cw = 44, ch = 26, gx = multi ? 18 : 10, gy = 6, left = 40, top = 22;
+  const W = left + nStages * cw + (nStages - 1) * gx + 4, H = top + 4 * ch + 3 * gy + 6;
+  const lo = Math.log(256), hi = Math.log(110000);
+  const step = u => Math.min(4, Math.max(1, 1 + Math.floor((Math.log(u) - lo) / (hi - lo) * 4)));
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:${W}px;max-width:100%" role="img" aria-label="${esc(title)}">`;
+  res.forEach((r, i) => s += `<text x="${left - 8}" y="${top + i * (ch + gy) + ch / 2 + 4}" text-anchor="end" class="t-muted t-mono" font-size="11">${r}²</text>`);
+  for (let st = 0; st < nStages; st++) {
+    const x = left + st * (cw + gx);
+    s += `<text x="${x + cw / 2}" y="12" text-anchor="middle" class="t-muted" font-size="11">s${st + 1}</text>`;
+    res.forEach((r, i) => {
+      const y = top + i * (ch + gy), present = multi || i === st;
+      if (!present) { s += `<rect x="${x + 0.5}" y="${y + 0.5}" width="${cw - 1}" height="${ch - 1}" rx="4" style="fill:none;stroke:var(--line);stroke-dasharray:2 3"/>`; return; }
+      const c = widths[i], units = c * r * r, k = step(units);
+      s += `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="4" style="fill:var(--seq${k})" ${tipAttr(`<b>${arm}, stage ${st + 1}</b><br>${r}×${r} px · ${c} channels<br>${units.toLocaleString("en-US")} units`)}/><text x="${x + cw / 2}" y="${y + ch / 2 + 4}" text-anchor="middle" font-size="11.5" class="t-mono" style="fill:var(--on-seq${k});pointer-events:none">${c}</text>`;
+    });
+    if (multi && st < nStages - 1) s += `<rect x="${x + cw + gx / 2 - 2}" y="${top}" width="4" height="${4 * ch + 3 * gy}" rx="2" style="fill:var(--ink-2)" ${tipAttr("Exchange: every group receives a resampled projection of every other group")}/>`;
+    if (!multi && st < nStages - 1) {
+      const y = top + st * (ch + gy) + ch;
+      s += `<path d="M${x + cw / 2},${y + 1} V${y + gy + ch / 2} H${x + cw + gx - 1}" style="fill:none;stroke:var(--ink-2);stroke-width:1.5"/>`;
+    }
+  }
+  return `<figure><div class="eyebrow">${esc(title)}</div>${s}</svg><figcaption>${caption}</figcaption></figure>`;
+}
+function diagramC() {
+  const real = S.architecture["C-fly"].realization[0], G = real.gate_matrix, groups = Object.entries(S.eurosat.groups), bands = S.eurosat.band_order;
+  const order = G.map((row, k) => k).sort((a, b) => G[a].reduce((s, v) => s + v, 0) - G[b].reduce((s, v) => s + v, 0));
+  const y0 = 46, dy = 46, nh = 34, gx = 14, g2 = 300, g3 = 470, busX = 560;
+  let s = `<svg viewBox="0 0 660 ${y0 + 5 * dy + 6}" style="min-width:560px;width:100%" role="img" aria-label="C-fly band towers, sparse gate and bottleneck"><defs>${marker("ah-c", "var(--ink-2)")}${marker("ah-p", "var(--accent)")}</defs>`;
+  [[gx + 70, "stage 1 · one tower per group"], [g2, "stage 2 · gate G"], [g3, "stage 3"], [busX + 30, "bottleneck"]].forEach(([x, t]) => s += `<text x="${x}" y="18" text-anchor="middle" class="t-muted" font-size="12">${t}</text>`);
+  const gy = i => y0 + i * dy;
+  order.forEach((k, j) => {
+    const pure = G[k].reduce((s, v) => s + v, 0) === 1;
+    G[k].forEach((v, g) => {
+      if (!v) return;
+      const x1 = gx + 140, y1 = gy(g), x2 = g2 - 46, y2 = gy(j);
+      s += `<path d="M${x1},${y1} C${x1 + 60},${y1} ${x2 - 60},${y2} ${x2 - 1},${y2}" style="fill:none;stroke:${pure ? "var(--accent)" : "var(--ink-2)"};stroke-width:${pure ? 2.5 : 1.5}" marker-end="url(#ah-${pure ? "p" : "c"})"/>`;
+    });
+    s += `<line x1="${g2 + 46}" y1="${gy(j)}" x2="${g3 - 40 - 1}" y2="${gy(j)}" style="stroke:${pure ? "var(--accent)" : "var(--ink-2)"};stroke-width:${pure ? 2.5 : 1.5}" marker-end="url(#ah-${pure ? "p" : "c"})"/>`;
+  });
+  const mixedRows = order.map((k, j) => [k, j]).filter(([k]) => G[k].reduce((s, v) => s + v, 0) > 1).map(([, j]) => j);
+  const busTop = gy(Math.min(...mixedRows)) - 10, busBot = gy(Math.max(...mixedRows)) + 10;
+  mixedRows.forEach(j => s += `<line x1="${g3 + 40}" y1="${gy(j)}" x2="${busX}" y2="${gy(j)}" style="stroke:var(--c2);stroke-width:2"/>`);
+  s += `<rect x="${busX}" y="${busTop}" width="12" height="${busBot - busTop}" rx="6" style="fill:var(--c2)" ${tipAttr("Shared bottleneck z: 4 channels at stage-3 resolution. Each mixed tower writes into it and reads it back every block.")}/>`;
+  s += `<text x="${busX + 20}" y="${(busTop + busBot) / 2 - 2}" class="t-ink t-mono" font-size="12">z</text><text x="${busX + 20}" y="${(busTop + busBot) / 2 + 14}" class="t-muted" font-size="11">4 channels</text>`;
+  groups.forEach(([name, idx], i) => {
+    const y = gy(i);
+    s += `<rect x="${gx}" y="${y - nh / 2}" width="140" height="${nh}" rx="6" style="fill:var(--surface);stroke:var(--line-strong)"/>`;
+    s += `<text x="${gx + 10}" y="${y - 2}" class="t-ink" font-size="12.5" font-weight="500">${esc(name.replace("_", " "))}</text><text x="${gx + 10}" y="${y + 12}" class="t-muted t-mono" font-size="10.5">${idx.map(b => bands[b]).join(" ")}</text>`;
+  });
+  order.forEach((k, j) => {
+    const used = G[k].map((v, g) => v ? groups[g][0].replace("_", " ") : null).filter(Boolean), pure = used.length === 1, y = gy(j);
+    s += `<rect x="${g2 - 46}" y="${y - nh / 2}" width="92" height="${nh}" rx="6" style="fill:var(--surface);stroke:${pure ? "var(--accent)" : "var(--line-strong)"};stroke-width:${pure ? 1.5 : 1}" ${tipAttr(`Stage-2 block reads: ${used.join(" + ")}`)}/>`;
+    s += `<text x="${g2}" y="${y + 4}" text-anchor="middle" class="t-ink" font-size="11.5">${pure ? "pure" : "mixes 2"}</text>`;
+    s += `<rect x="${g3 - 40}" y="${y - nh / 2}" width="80" height="${nh}" rx="6" style="fill:var(--surface);stroke:${pure ? "var(--accent)" : "var(--line-strong)"};stroke-width:${pure ? 1.5 : 1}"/>`;
+    s += `<text x="${g3}" y="${y + 4}" text-anchor="middle" class="t-ink" font-size="11.5">${pure ? esc(used[0]) : "tower"}</text>`;
+  });
+  return s + `</svg>`;
+}
+function gateMini(G, label, groups, highlight) {
+  const c = 11, g = 3, n = 5, W = n * (c + g), H = n * (c + g);
+  let s = `<figure style="gap:4px;flex:none"><svg viewBox="0 0 ${W} ${H}" style="width:${W}px" role="img" aria-label="${esc(label)} gate matrix">`;
+  G.forEach((row, k) => row.forEach((v, j) => s += `<rect x="${j * (c + g)}" y="${k * (c + g)}" width="${c}" height="${c}" rx="2" style="fill:${v ? (highlight ? "var(--accent)" : "var(--ink-2)") : "var(--sunk)"}"/>`));
+  return s + `</svg><figcaption class="mono" style="font-size:11px">${esc(label)}</figcaption></figure>`;
+}
+function armTable(p) {
+  const rows = S.budget[p].filter(r => r.seed === 0);
+  return `<div class="scroll"><table><thead><tr><th>Arm</th><th>What it is</th><th>Budget matched</th><th class="r">Weights</th><th class="r">FLOPs</th></tr></thead><tbody>${rows.map(r => `<tr><td class="mono">${r.arm}</td><td>${esc(P[p].arms[r.arm])}</td><td>${DIMS[r.dims] || r.dims}</td><td class="r">${big(r.params)}</td><td class="r">${big(r.flops)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+function principleBlock(p) {
+  const d = P[p];
+  let fig = "";
+  if (p === "A") {
+    const fly = S.architecture["A-fly"].realization[0], fb = fly.fb_mask_counts.reduce((a, c) => ({ add: a.add + c.add, sub: a.sub + c.sub, div: a.div + c.div }), { add: 0, sub: 0, div: 0 });
+    const lat = fly.lat_mask_counts.reduce((a, c) => ({ add: a.add + c.add, sub: a.sub + c.sub }), { add: 0, sub: 0 });
+    const fbn = fb.add + fb.sub + fb.div;
+    fig = `<figure class="panel"><div class="scroll">${diagramA()}</div>
+      <div class="legend"><span><i class="key line" style="border-color:var(--c1)"></i>Feedforward, same timestep</span><span><i class="key line" style="border-color:var(--c2)"></i>Lateral, from the previous timestep</span><span><i class="key line dash" style="border-color:var(--c3)"></i>Feedback, from the stage above at the previous timestep</span></div>
+      <figcaption>A-fly at seed 0 as it is built. At t = 1 the lateral and feedback inputs are zero. Feedback leaves only a quarter of each upper stage's channels, and feedforward reads the rest.</figcaption></figure>
+      <div class="two">
+        <figure><div class="eyebrow">Parameters by block kind</div>${shareBars([
+          { label: "Fly optic lobe", sub: "share of synapses", share: { ff: S.fly.ff_lat_fb_share[0], lat: S.fly.ff_lat_fb_share[1], fb: S.fly.ff_lat_fb_share[2] } },
+          { label: "A-fly", sub: "share of block parameters", share: { ff: fly.kind_split[0], lat: fly.kind_split[1], fb: fly.kind_split[2] } },
+        ])}<figcaption>Feedback gate: ${fb.add} additive, ${fb.sub} subtractive and ${fb.div} divisive channels (${pct((fb.sub + fb.div) / fbn, 0)}% inhibitory; fly ${pct(S.fly.fb_inhibitory, 0)}%). Lateral gate: ${lat.add} additive, ${lat.sub} subtractive.</figcaption></figure>
+        <figure><div class="eyebrow">A-null: shares permuted per seed</div>${splitColumns(S.architecture["A-null"].realization)}<figcaption>Each column is one seed's parameter split (feedforward, lateral, feedback from the top), drawn from the five non-identity permutations of 45/43/12.</figcaption></figure>
+      </div>`;
+  }
+  if (p === "B") {
+    const sh = S.architecture["B-shuffle"].realization, redraws = sh.filter(r => r.permutation_draws > 1).length;
+    fig = `<div class="panel" style="display:grid;gap:14px"><div class="dg-row">
+      ${resGrid("B-fly", "B-fly", "Four groups at every stage. Units fall with resolution: the 64² group holds the most.")}
+      ${resGrid("B-shuffle", "B-shuffle, seed 0", `Same groups, channel vector permuted (${sh[0].group_permutation.join(", ")}). Unit count no longer follows resolution.`)}
+      ${resGrid("B-null", "B-null", "One resolution per stage, four stages, a conventional pyramid.")}
+    </div>
+    <div class="legend"><span><i class="key" style="background:var(--seq1)"></i>fewer units</span><span><i class="key" style="background:var(--seq2)"></i></span><span><i class="key" style="background:var(--seq3)"></i></span><span><i class="key" style="background:var(--seq4)"></i>more units (channels × positions)</span><span><i class="key" style="background:var(--ink-2);width:4px"></i>exchange between groups</span></div>
+    <figcaption>Numbers are feature channels. Rows show image resolution (64² means 64 × 64 positions); columns show processing stages. Darker cells contain more units, counted as channels × positions. B-shuffle draws a new permutation per seed; ${redraws} of 8 seeds needed a redraw to land within the FLOP tolerance.</figcaption></div>`;
+  }
+  if (p === "C") {
+    const groups = Object.keys(S.eurosat.groups);
+    fig = `<figure class="panel"><div class="scroll">${diagramC()}</div>
+      <figcaption>C-fly as built on the current band groups${S.eurosat.provisional ? " (provisional: the pure pair is re-chosen from the data by <code>group_eurosat_bands.py</code>)" : ""}. Highlighted routes stay channel-pure to the head. The head pools each tower and concatenates them.</figcaption></figure>
+      <figure><div class="eyebrow">Connection maps · filled squares allow an input; empty squares block it. Rows are stage-2 blocks; columns are ${groups.map(g => g.replace("_", " ")).join(", ")}</div>
+      <div class="dg-row" style="gap:14px">${gateMini(S.architecture["C-fly"].realization[0].gate_matrix, "C-fly", groups, true)}${S.architecture["C-null"].realization.map((r, i) => gateMini(r.gate_matrix, `C-null s${i}`, groups, false)).join("")}</div>
+      <figcaption>C-null keeps two one-group rows and three two-group rows, then draws which groups go where per seed, never C-fly's exact matrix.</figcaption></figure>`;
+  }
+  return `<article class="principle" id="principle-${p}">
+    <div class="p-head"><div class="p-letter" aria-hidden="true">${p}</div><div><h3>${esc(d.name)}</h3><div class="eyebrow">${esc(d.data)}</div></div></div>
+    <div class="p-map">
+      <div><span class="eyebrow">In the fly</span><ul>${d.fly.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+      <div><span class="eyebrow">Built into ${S.fly_arm[p]}</span><ul>${d.built.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+      <div><span class="eyebrow">Comparison models</span><ul>${d.controls.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+    </div>
+    ${fig}
+    ${armTable(p)}
+  </article>`;
+}
+function approach() {
+  return `<section class="sec" id="approach">
+    <div class="sec-head"><div class="eyebrow">Approach</div><h2>Three ideas from the fly brain</h2><p>A connectome is a map of neurons and their connections. We turn three patterns in that map into model designs, labeled A, B, and C. Each has a fly-inspired version and comparison models (controls). Controls match computation, and where specified the number of weights, within 3%.</p></div>
+    <div class="sec-body">
+      <p class="callout">Reading the designs: a stage is a processing level; a block is a group of operations within it. A feature channel carries a learned visual signal. Feedforward connections carry signals toward the output; lateral connections stay within a level; feedback connections return to an earlier level. A gate controls whether a signal adds to, subtracts from, or scales activity. Model names ending in “fly” use the fly-inspired pattern; the other names identify comparison designs.</p>
+      ${["A", "B", "C"].map(principleBlock).join("")}</div>
+  </section>`;
+}
+
+/* ---------- shared figures ---------- */
+function shareBars(rows) {
+  return `<div class="sharebars">${rows.map(r => {
+    const label = `<div class="sb-label">${esc(r.label)}${r.sub ? `<small>${esc(r.sub)}</small>` : ""}</div>`;
+    if (!r.share) return `<div class="sb-row">${label}<div class="sb-empty">${esc(r.note || "awaiting runs")}</div></div>`;
+    return `<div class="sb-row">${label}<div class="sb-bar">${["ff", "lat", "fb"].map(k => `<div class="seg seg-${k}" style="flex:${r.share[k]} 1 0" ${tipAttr(`<b>${esc(r.label)}</b><br>${KIND[k]}: ${pct(r.share[k])}%`)}>${r.share[k] >= 0.07 ? pct(r.share[k], 0) : ""}</div>`).join("")}</div></div>`;
+  }).join("")}</div>`;
+}
+const shareLegend = `<div class="legend"><span><i class="key" style="background:var(--c1)"></i>Feedforward</span><span><i class="key" style="background:var(--c2)"></i>Lateral</span><span><i class="key" style="background:var(--c3)"></i>Feedback</span></div>`;
+
+/* ---------- connectome metrics ---------- */
+function scatter() {
+  const L = S.crosscheck.layers, W = 420, H = 380, m = { l: 46, r: 12, t: 12, b: 44 };
+  const lo = 0, hi = 4, X = v => m.l + (v - lo) / (hi - lo) * (W - m.l - m.r), Y = v => H - m.b - (v - lo) / (hi - lo) * (H - m.t - m.b);
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px" role="img" aria-label="Scatter of our layer against the published layer for ${L.length} cell types">`;
+  for (let v = 0; v <= 4; v++) {
+    s += `<line x1="${X(lo)}" x2="${X(hi)}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)"/><line y1="${Y(lo)}" y2="${Y(hi)}" x1="${X(v)}" x2="${X(v)}" style="stroke:var(--line)"/>`;
+    s += `<text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end" class="t-muted t-mono" font-size="11">${v}</text><text x="${X(v)}" y="${H - m.b + 16}" text-anchor="middle" class="t-muted t-mono" font-size="11">${v}</text>`;
+  }
+  s += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(4)}" y2="${Y(4)}" style="stroke:var(--line-strong);stroke-width:1"/>`;
+  L.forEach(([name, pub, ours]) => s += `<circle cx="${X(pub).toFixed(1)}" cy="${Y(ours).toFixed(1)}" r="3" style="fill:var(--c1);fill-opacity:0.55;stroke:transparent;stroke-width:6" ${tipAttr(`<b>${esc(name)}</b><br>published ${pub.toFixed(2)} · ours ${ours.toFixed(2)}`)}/>`);
+  s += `<text x="${(X(0) + X(4)) / 2}" y="${H - 6}" text-anchor="middle" class="t-ink2" font-size="12">published layer (Hoeller et al.)</text>`;
+  s += `<text transform="translate(12 ${(Y(0) + Y(4)) / 2}) rotate(-90)" text-anchor="middle" class="t-ink2" font-size="12">our layer</text>`;
+  return s + `</svg>`;
+}
+function metrics() {
+  const cc = S.crosscheck, cfg = S.connectome_cfg.connectome;
+  if (!cc) return "";
+  const sf = cc.sign_fractions, sens = cc.sensitivity || {};
+  return `<section class="sec" id="metrics">
+    <div class="sec-head"><div class="eyebrow">Connectome metrics</div><h2>How we measure wiring</h2><p>We use the same analysis method on the fly’s brain map and the trained models. First, we check that it reproduces the published fly measurements. Passing this check validates the measurement method; it does not show that a model performs better.</p></div>
+    <div class="sec-body">
+      <div class="block"><header><h3>From model connections to measurements</h3></header>
+      <ol class="steps">
+        <li><b>Weight graph</b>Represent each feature channel as a point and its connections as arrows. Combine the strength of the learned weights with batch normalization, then scale each point’s incoming strengths to sum to 1.</li>
+        <li><b>Flow layers</b>Simulate signals spreading from the inputs. Assign each point a processing layer when accumulated input crosses a threshold, θ (theta). Calibrate θ so the first processing block is at layer ${cfg.calibration_target_layer}.</li>
+        <li><b>Edge classes</b>An edge is feedforward if it climbs more than ${cfg.edge_class_margin} layers, feedback if it falls more than ${cfg.edge_class_margin}, lateral otherwise.</li>
+        <li><b>Shares and signs</b>Measure how much total connection strength belongs to each direction, and how much reduces activity. For these measurements, combine channels into processing blocks.</li>
+        <li><b>Channels, wiring, fields</b>An input-group profile (barcode) records where a unit’s information comes from. Use it to measure input diversity (C2), similarity between connected units (C3), and the image area influencing each unit (B2).</li>
+      </ol></div>
+      <div class="block"><header><h3>Check against the published fly brain map</h3><p>${cc.passed ? chip("done", "Passed") : chip("late", "Failed")} &nbsp;Male CNS v1.0: ${cc.n_neurons.toLocaleString("en-US")} neurons, ${(cc.n_edges / 1e6).toFixed(1)} M edges, ${cc.n_seed_neurons.toLocaleString("en-US")} seed neurons, θ = ${cc.theta}, ${cc.n_steps} steps. Thresholds: Spearman ≥ ${cc.thresholds.spearman_min}, each share within ${pct(cc.thresholds.share_tol, 0)} points.</p></header>
+        <div class="two">
+          <figure class="panel">${scatter()}<figcaption>Each dot is one of ${cc.n_types_compared} fly cell types. The horizontal axis is its published processing layer; the vertical axis is our estimate. Dots on the diagonal agree exactly. Correlations closer to 1 mean stronger agreement. Spearman ρ = ${cc.spearman.toFixed(4)}, Pearson r = ${cc.pearson.toFixed(4)}.</figcaption></figure>
+          <div class="block">
+            <figure><div class="eyebrow">Synapse share by edge class</div>${shareLegend}${shareBars([
+              { label: "Published", sub: "Hoeller et al.", share: cc.target_shares },
+              { label: "Our pipeline", sub: `θ = ${cc.theta}`, share: cc.shares },
+              ...Object.entries(sens).map(([k, v]) => ({ label: `θ × ${k.replace("theta_x", "")}`, sub: "check with a changed threshold", share: v.shares })),
+            ])}</figure>
+            <div class="scroll"><table><thead><tr><th>Sign</th><th class="r">Fly, published</th><th class="r">Our pipeline</th></tr></thead><tbody>
+              <tr><td>Feedforward excitatory</td><td class="r">${pct(S.fly.ff_excitatory, 0)}%</td><td class="r">${pct(sf.ff_excitatory)}%</td></tr>
+              <tr><td>Feedback inhibitory</td><td class="r">${pct(S.fly.fb_inhibitory, 0)}%</td><td class="r">${pct(sf.fb_inhibitory)}%</td></tr>
+              <tr><td>Lateral excitatory</td><td class="r">–</td><td class="r">${pct(sf.lat_excitatory)}%</td></tr>
+            </tbody></table></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>`;
+}
+
+/* ---------- experiments ---------- */
+function budgetPlot(p) {
+  const arms = ARMS[p], rows = S.budget[p], W = 760, lab = 150, gap = 40, pw = (W - lab - gap - 8) / 2, rowH = 30, top = 40, H = top + arms.length * rowH + 30;
+  const D = 0.06, panels = [["d_params", "Parameters vs " + S.fly_arm[p], lab, "params"], ["d_flops", "FLOPs vs " + S.fly_arm[p], lab + pw + gap, "flops"]];
+  const X = (v, x0) => x0 + (Math.max(-D, Math.min(D, v)) + D) / (2 * D) * pw;
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="min-width:600px;width:100%" role="img" aria-label="Budget deltas for principle ${p}">`;
+  panels.forEach(([key, title, x0]) => {
+    s += `<rect x="${X(-0.03, x0)}" y="${top - 8}" width="${X(0.03, x0) - X(-0.03, x0)}" height="${arms.length * rowH + 4}" style="fill:var(--sunk)"/>`;
+    s += `<text x="${x0}" y="14" class="t-ink" font-size="12.5" font-weight="600">${title}</text>`;
+    [-0.06, -0.03, 0, 0.03, 0.06].forEach(v => {
+      s += `<line x1="${X(v, x0)}" x2="${X(v, x0)}" y1="${top - 8}" y2="${top + arms.length * rowH - 4}" style="stroke:${v === 0 ? "var(--line-strong)" : "var(--line)"}"/>`;
+      s += `<text x="${X(v, x0)}" y="${H - 10}" text-anchor="middle" class="t-muted t-mono" font-size="11">${v === 0 ? "0" : (v > 0 ? "+" : "−") + Math.abs(v * 100) + "%"}</text>`;
+    });
+    s += `<text x="${(X(-0.03, x0) + X(0.03, x0)) / 2}" y="30" text-anchor="middle" class="t-muted" font-size="11">±3% tolerance</text>`;
+  });
+  arms.forEach((arm, i) => {
+    const y = top + i * rowH + rowH / 2 - 6, mine = rows.filter(r => r.arm === arm), dims = mine[0].dims;
+    s += `<text x="0" y="${y + 1}" class="t-ink t-mono" font-size="12">${arm}</text><text x="0" y="${y + 14}" class="t-muted" font-size="10.5">${DIMS[dims] || dims}</text>`;
+    panels.forEach(([key, , x0, dim]) => {
+      if (dims === "target") { const cx = X(0, x0); s += `<path d="M${cx},${y - 6} l6,6 l-6,6 l-6,-6 z" style="fill:var(--ink)" ${tipAttr(`<b>${arm}</b> sets the budget<br>${big(mine[0][dim])} ${dim}`)}/>`; return; }
+      const matched = dims.includes(dim), vals = mine.map(r => r[key]), off = vals.filter(v => Math.abs(v) > D);
+      mine.forEach(r => {
+        if (Math.abs(r[key]) > D) return;
+        s += `<circle cx="${X(r[key], x0)}" cy="${y}" r="4.5" style="fill:${matched ? "var(--c1)" : "var(--surface)"};stroke:${matched ? "var(--surface)" : "var(--muted)"};stroke-width:${matched ? 2 : 1.5}" ${tipAttr(`<b>${arm} seed ${r.seed}</b><br>${big(r.params)} params, ${big(r.flops)} FLOPs<br>Δ ${dim} ${spct(r[key], 2)}${matched ? "" : " (not matched on " + dim + ")"}`)}/>`;
+      });
+      if (off.length) {
+        const right = off[0] > 0, ex = right ? x0 + pw : x0, lo = Math.min(...off), hi = Math.max(...off);
+        const txt = lo === hi ? spct(lo, 0) : `${spct(lo, 0)} to ${spct(hi, 0)}`;
+        s += `<path d="M${ex},${y} l${right ? -8 : 8},-6 v12 z" style="fill:var(--muted)" ${tipAttr(`<b>${arm}</b>: ${dim} off the scale, ${txt}${matched ? "" : "<br>Not matched on " + dim + " by design"}`)}/>`;
+        s += `<text x="${ex + (right ? -12 : 12)}" y="${y + 4}" text-anchor="${right ? "end" : "start"}" class="t-ink2 t-mono halo" font-size="11">${txt}</text>`;
+      }
+    });
+  });
+  return s + `</svg>`;
+}
+function budgetTable() {
+  const rows = Object.values(S.budget).flat();
+  return `<details class="plain"><summary>Full budget table: each model variant and repeat run (${rows.length} rows)</summary><div class="scroll" style="max-height:420px;overflow-y:auto"><table><thead><tr><th>Arm</th><th class="r">Seed</th><th class="r">Weights</th><th class="r">FLOPs</th><th class="r">Δ params</th><th class="r">Δ FLOPs</th><th>Budget matched</th></tr></thead><tbody>${rows.map(r => `<tr><td class="mono">${r.arm}</td><td class="r">${r.seed}</td><td class="r">${r.params.toLocaleString("en-US")}</td><td class="r">${r.flops.toLocaleString("en-US")}</td><td class="r">${spct(r.d_params, 2)}</td><td class="r">${spct(r.d_flops, 2)}</td><td>${DIMS[r.dims] || r.dims}${r.ok ? "" : " · out of tolerance"}</td></tr>`).join("")}</tbody></table></div></details>`;
+}
+function experiments() {
+  const t = S.harness.train, sweeps = Object.entries(S.lr_sweeps || {}), smoke = Object.entries(S.smoke || {});
+  const lrCell = ds => t.lr[ds] != null ? t.lr[ds] : `<span class="muted">sweep ${t.lr_grid.join(" / ")}</span>`;
+  return `<section class="sec" id="experiments">
+    <div class="sec-head"><div class="eyebrow">Experiments</div><h2>Fair comparisons and shared training settings</h2><p>Models in each comparison use the same training settings. We try several learning rates on the fly-inspired model for each dataset, choose one, and use it for all its controls.</p></div>
+    <div class="sec-body">
+      <div class="block"><header><h3>Budget matching</h3><p>Parameters are the model’s adjustable weights; FLOPs count computation. Each dot is one control run’s percentage difference from its fly-inspired model. Zero means equal; the shaded band marks the allowed ±3% difference. Filled dots show matched measures. Hollow dots show measures that need not match: A-ff and B-shuffle match computation only. Diamonds mark the fly-inspired reference.</p></header>
+        ${["A", "B", "C"].map(p => `<figure class="panel"><div class="scroll">${budgetPlot(p)}</div></figure>`).join("")}
+        ${budgetTable()}
+      </div>
+      <div class="block"><header><h3>Shared training settings</h3><p>These settings are shared by all variants within each experiment (<code>configs/harness.yaml</code>). An epoch is one pass through the training data. The learning rate controls the size of weight updates.</p></header>
+        <dl class="kv">
+          <div><dt>Optimizer</dt><dd>SGD, momentum ${t.momentum}</dd></div>
+          <div><dt>Weight decay</dt><dd>${t.weight_decay} (weights only)</dd></div>
+          <div><dt>Schedule</dt><dd>${t.warmup_epochs} warm-up, cosine</dd></div>
+          <div><dt>Batch</dt><dd>${t.batch_size}</dd></div>
+          <div><dt>Label smoothing</dt><dd>${t.label_smoothing}</dd></div>
+          <div><dt>Gradient clip</dt><dd>${t.grad_clip}</dd></div>
+          <div><dt>Precision</dt><dd>${t.bf16 ? "bf16 autocast" : "fp32"}</dd></div>
+          <div><dt>Recurrent timesteps</dt><dd>${t.timesteps}</dd></div>
+        </dl>
+        <div class="scroll"><table><thead><tr><th>Dataset</th><th>Principle</th><th class="r">Epochs</th><th>Learning rate</th><th class="r">Runs</th></tr></thead><tbody>
+          ${[["cifar100", "A"], ["tiny_imagenet", "B"], ["eurosat", "C"]].map(([ds, p]) => `<tr><td>${DATASET[ds]}${ds === "tiny_imagenet" ? ` <span class="muted">+ Pet fine-tune, ${S.harness.seg.epochs} epochs</span>` : ""}</td><td class="mono">${p}</td><td class="r">${t.epochs[ds]}</td><td>${lrCell(ds)}</td><td class="r">${ARMS[p].length * 8}</td></tr>`).join("")}
+        </tbody></table></div>
+      </div>
+      <div class="block"><header><h3>Checks before full training</h3><p>Before full training, try several learning rates on each dataset and train every variant for one epoch to catch errors (a smoke run). A separate 20-epoch check tests A-fly with 50%, 69%, and 85% inhibitory feedback. These short checks are preparation, not final study results.</p></header>
+        ${sweeps.length ? `<div class="scroll"><table><thead><tr><th>Dataset</th><th>Arm</th>${t.lr_grid.map(l => `<th class="r">lr ${l}</th>`).join("")}<th>Chosen</th></tr></thead><tbody>${sweeps.map(([ds, sw]) => `<tr><td>${DATASET[ds] || ds}</td><td class="mono">${sw.arm}</td>${t.lr_grid.map(l => { const sc = sw.scores[String(l)] || sw.scores[l]; return `<td class="r">${sc ? sc.final_val_top1.toFixed(2) : "–"}</td>`; }).join("")}<td class="mono">${sw.best}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">No learning-rate sweep has run yet. <code>scripts/sweep_lr.py --dataset cifar100</code> writes the first one.</div>`}
+        ${smoke.length ? `<div class="scroll"><table><thead><tr><th>Smoke run</th><th>Status</th><th class="r">Accuracy (%)</th><th class="r">Invalid-number steps</th><th class="r">Elapsed time</th></tr></thead><tbody>${smoke.map(([id, e]) => `<tr><td class="mono">${esc(id)}</td><td>${esc(e.status)}</td><td class="r">${e.val_top1 && e.val_top1.length ? e.val_top1[e.val_top1.length - 1].toFixed(2) : "–"}</td><td class="r">${e.nan_events ?? "–"}</td><td class="r">${e.wall_s ? (e.wall_s / 60).toFixed(1) + " min" : "–"}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">No smoke runs yet. <code>scripts/smoke.py --principle A</code> runs one epoch of every A arm.</div>`}
+      </div>
+    </div>
+  </section>`;
+}
+
+/* ---------- results ---------- */
+const thrOf = (v, m) => typeof v === "object" && v !== null ? v[m] : v;
+function decisionFig(row, metric) {
+  const thr = thrOf(row.threshold, metric), floor = thrOf(row.inconclusive_floor, metric), v = VERDICT[row.id];
+  const est = row.against.map(c => v && v.controls ? v.controls[c].metrics[metric] : null);
+  let lo = -Math.max(1, thr * 1.2), hi = Math.max(thr * 2.6, 2);
+  est.forEach(e => { if (e) { lo = Math.min(lo, e.ci[0] - 0.3); hi = Math.max(hi, e.ci[1] + 0.3); } });
+  const W = 640, lab = 104, right = 14, top = 30, rowH = 30, H = top + row.against.length * rowH + 40;
+  const X = x => lab + (x - lo) / (hi - lo) * (W - lab - right);
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="min-width:520px;width:100%" role="img" aria-label="${esc(MLABEL[metric] || metric)}: decision regions and estimates">`;
+  const bandB = top + row.against.length * rowH;
+  s += `<rect x="${X(floor)}" y="${top - 8}" width="${X(thr) - X(floor)}" height="${bandB - top + 8}" style="fill:var(--warn-wash)"/>`;
+  s += `<rect x="${X(thr)}" y="${top - 8}" width="${X(hi) - X(thr)}" height="${bandB - top + 8}" style="fill:var(--good-wash)"/>`;
+  s += `<text x="${(X(lo) + X(floor)) / 2}" y="${top - 14}" text-anchor="middle" class="t-muted" font-size="11">null</text>`;
+  s += `<text x="${(X(floor) + X(thr)) / 2}" y="${top - 14}" text-anchor="middle" class="t-muted" font-size="11">${X(thr) - X(floor) > 70 ? "inconclusive" : "inc."}</text>`;
+  s += `<text x="${(X(thr) + X(hi)) / 2}" y="${top - 14}" text-anchor="middle" class="t-muted" font-size="11">support</text>`;
+  niceTicks(lo, hi).forEach(t => {
+    s += `<line x1="${X(t)}" x2="${X(t)}" y1="${top - 8}" y2="${bandB}" style="stroke:${t === 0 ? "var(--ink-2)" : "var(--line)"};stroke-width:${t === 0 ? 1.25 : 1}"/>`;
+    s += `<text x="${X(t)}" y="${bandB + 16}" text-anchor="middle" class="t-muted t-mono" font-size="11">${t > 0 ? "+" : t < 0 ? "−" : ""}${Math.abs(t)}</text>`;
+  });
+  s += `<text x="${X(lo)}" y="${H - 4}" class="t-ink2" font-size="12">${esc(MLABEL[metric] || metric)}</text>`;
+  row.against.forEach((c, i) => {
+    const y = top + i * rowH + rowH / 2 - 4, e = est[i];
+    s += `<text x="0" y="${y + 4}" class="t-ink t-mono" font-size="12">vs ${c}</text>`;
+    if (!e) { s += `<text x="${X(0) - 8}" y="${y + 4}" text-anchor="end" class="t-muted" font-size="11.5">awaiting 8 seeds</text>`; return; }
+    s += `<line x1="${X(e.ci[0])}" x2="${X(e.ci[1])}" y1="${y}" y2="${y}" style="stroke:var(--ink);stroke-width:2;stroke-linecap:round"/>`;
+    s += `<circle cx="${X(e.mean_diff)}" cy="${y}" r="5" style="fill:var(--ink);stroke:var(--surface);stroke-width:2" ${tipAttr(`<b>${row.arm} − ${c}</b><br>${sgn(e.mean_diff)} [${sgn(e.ci[0])}, ${sgn(e.ci[1])}] points<br>MDD ${e.mdd.toFixed(2)} (observed SD ${e.observed_sd.toFixed(2)})<br>${e.verdict}`)}/>`;
+    s += `<line x1="${X(e.mdd)}" x2="${X(e.mdd)}" y1="${y - 7}" y2="${y + 7}" style="stroke:var(--ink-2);stroke-width:1.5" ${tipAttr(`MDD ${e.mdd.toFixed(2)} points`)}/>`;
+  });
+  return s + `</svg>`;
+}
+function measurementBody(row) {
+  const v = VERDICT[row.id], d = v && v.details;
+  if (row.id === "A3") {
+    const init = S.init_shares["A-free"], m = k => mean(init.map(x => x.share[k]));
+    const trained = d ? d.mean_share : null;
+    return `${shareLegend}${shareBars([
+      { label: "Fly optic lobe", sub: "target, ±10 points", share: { ff: S.fly.ff_lat_fb_share[0], lat: S.fly.ff_lat_fb_share[1], fb: S.fly.ff_lat_fb_share[2] } },
+      { label: "A-free at initialization", sub: "mean of 8 seeds, block graph", share: { ff: m("ff"), lat: m("lat"), fb: m("fb") } },
+      { label: "A-free trained", sub: "mean of 8 seeds", share: trained, note: "awaiting the trained A-free runs" },
+    ])}<p class="muted" style="font-size:13px">This question asks whether training changes the balance of forward, sideways, and backward connections toward the fly’s balance. The null outcome is a balance that stays near its starting value. Signs: A-free has no gates, so its inhibitory fractions start near 50% in every class; the fly's feedback is ${pct(S.fly.fb_inhibitory, 0)}% inhibitory.${d ? ` Trained feedback minus lateral inhibitory fraction: ${sgn(d.fb_minus_lat_inhibitory.mean, 3)} [${sgn(d.fb_minus_lat_inhibitory.ci[0], 3)}, ${sgn(d.fb_minus_lat_inhibitory.ci[1], 3)}].` : ""}</p>`;
+  }
+  if (row.id === "B2") return `<div class="scroll"><table><thead><tr><th></th><th class="r">Correlation with unit count</th><th class="r">Correlation with depth</th><th>Pattern</th></tr></thead><tbody>
+    <tr><td>Fly</td><td class="r">${S.fly.rf_corr_unit_count}</td><td class="r">${S.fly.rf_corr_layer.toFixed(2)}</td><td>|r| with unit count larger</td></tr>
+    <tr><td>B-fly and B-shuffle, trained</td><td class="r" colspan="2">${d ? `mean |r unit| − |r stage| ${sgn(d.abs_r_unit_minus_abs_r_stage.mean)} [${sgn(d.abs_r_unit_minus_abs_r_stage.ci[0])}, ${sgn(d.abs_r_unit_minus_abs_r_stage.ci[1])}]` : `<span class="muted">awaiting runs</span>`}</td><td></td></tr></tbody></table></div>`;
+  if (row.id === "C2") return `<p class="ink2" style="font-size:14px">Fly: ${S.fly.eff_channels_optic_lobe} effective input channels in optic-lobe projection neurons, ${S.fly.eff_channels_central_brain} in the central brain (of ${S.fly.n_input_channels}). Networks have five input groups. ${d ? `${d.seeds_monotone} of ${d.n_seeds} C-dense-early seeds decrease monotonically after the stem; seed-mean curve ${d.mean_curve.map(x => x.toFixed(2)).join(" → ")}.` : `<span class="muted">Curves appear once C-dense-early is trained and analyzed.</span>`}</p>`;
+  if (row.id === "C3") return `<p class="ink2" style="font-size:14px">Similarity between the input-group profiles (barcodes) of connected units, compared with a control whose connection weights are randomly shuffled (${S.connectome_cfg.connectome.liketolike_shuffles} shuffles). ${d ? `${d.seeds_passing} of ${d.n_seeds} seeds pass; mean r = ${d.mean_r.toFixed(3)}.` : `<span class="muted">Awaiting the analyzed C-dense-early runs.</span>`}</p>`;
+  return "";
+}
+function curves(p) {
+  const runs = S.runs.runs.filter(r => r.arm.startsWith(p + "-") && r.val_top1.length);
+  const ds = S.architecture[ARMS[p][0]].dataset, E = S.harness.train.epochs[ds];
+  if (!runs.length) return `<div class="empty">No ${DATASET[ds]} runs yet. This chart will show accuracy on validation images during training, with one line for each repeat of each ${p} model variant.</div>`;
+  const W = 360, H = 200, m = { l: 36, r: 8, t: 10, b: 28 }, ymax = Math.ceil(Math.max(...runs.flatMap(r => r.val_top1)) / 10) * 10 || 10;
+  const X = e => m.l + e / E * (W - m.l - m.r), Y = v => H - m.b - v / ymax * (H - m.t - m.b);
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W * 1.4}px" role="img" aria-label="Validation top-1 over epochs, principle ${p}">`;
+  niceTicks(0, ymax, 4).forEach(v => s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end" class="t-muted t-mono" font-size="10">${v}</text>`);
+  niceTicks(0, E, 4).forEach(e => s += `<text x="${X(e)}" y="${H - 10}" text-anchor="middle" class="t-muted t-mono" font-size="10">${e}</text>`);
+  runs.forEach(r => {
+    const d = r.val_top1.map((v, i) => `${i ? "L" : "M"}${X(i + 1).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+    s += `<path d="${d}" style="fill:none;stroke:${armColor(p, r.arm)};stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;opacity:0.8"/>`;
+    s += `<path d="${d}" style="fill:none;stroke:transparent;stroke-width:8" ${tipAttr(`<b>${r.run_id}</b><br>epoch ${r.val_top1.length}/${r.epochs} · val ${r.val_top1[r.val_top1.length - 1].toFixed(2)}%`)}/>`;
+  });
+  return `<figure>${s}</svg><div class="legend">${ARMS[p].map(a => `<span><i class="key line" style="border-color:${armColor(p, a)}"></i>${a}</span>`).join("")}</div><figcaption>${DATASET[ds]} validation top-1 (%) by epoch, one line per seed.</figcaption></figure>`;
+}
+function results() {
+  const counts = { support: 0, inconclusive: 0, null: 0, missing: 0 };
+  S.verdicts.forEach(v => counts[v.verdict]++);
+  return `<section class="sec" id="results">
+    <div class="sec-head"><div class="eyebrow">Results</div><h2>Eight planned research questions</h2><p>The questions and decision rules were saved before training on ${day(S.prereg.utc)} at ${S.prereg.utc.slice(11, 16)} UTC (sha256 <code>${S.prereg.sha256.slice(0, 12)}</code>, ${S.prereg.verified ? "verified against the file" : "does not match the file"}). Every question is reported, including results that do not support the idea.</p></div>
+    <div class="sec-body">
+      <div class="block">
+        <div class="legend" style="gap:8px">${Object.entries(counts).map(([k, n]) => `${chip(k, `${VLABEL[k]} · ${n}`)}`).join("")}</div>
+        <p class="callout">We report all eight questions, whatever the outcome. Better task performance and fly-like wiring are separate findings: a model may learn patterns seen in the fly without becoming more accurate. If neither finding holds, we still report the result.</p>
+        <p class="muted" style="font-size:13.5px">Accuracy is the percentage of correctly classified images (top-1). A gain of one point means, for example, 71% instead of 70%. Pet outline quality uses mean intersection over union (mIoU): how closely predicted and actual pet regions overlap; higher is better. Comparisons pair repeat runs with the same seed, 0–7. We estimate uncertainty by resampling those pairs ${S.hypotheses.ci.n.toLocaleString("en-US")} times (bootstrap). A 95% confidence interval (CI) gives the uncertainty range for the gain. “Support” means the result meets the saved rules; “inconclusive” means the evidence is not decisive; “null” means the rule for support was not met. “Awaiting runs” means the measurements are not available yet. A question with several controls counts as support only if the fly-inspired model beats every control. In each chart, positive values favor the fly-inspired model. Dots show average gains and horizontal lines show 95% confidence intervals. The shaded bands show size-of-gain regions, not a verdict on their own: null below the floor, inconclusive between the floor and the threshold, support above the threshold when the interval also excludes zero and the gain is at least the minimum detectable difference (MDD). Before data, the minimum detectable difference at the assumed SD of ${S.hypotheses.mdd.sd_assumed} points is ${S.mdd_assumed.toFixed(2)} points.</p>
+      </div>
+      <div class="block">${HYP.map(row => {
+        const v = VERDICT[row.id], metricsL = Array.isArray(row.metric) ? row.metric : [row.metric];
+        const arms = Array.isArray(row.arm) ? row.arm.join(" and ") : row.arm;
+        return `<article class="hyp" id="hyp-${row.id}">
+          <div class="hyp-head"><span class="hyp-id">${row.id}</span><h3>${esc(HTITLE[row.id] || row.metric)}</h3>${chip(v ? v.verdict : "missing", VLABEL[v ? v.verdict : "missing"])}</div>
+          <div class="crit"><div><b>Rule for support:</b> ${esc(row.support)}</div><div><b>Rule for a null result:</b> ${esc(row.null)}</div><div class="muted">${row.kind === "comparison" ? `${esc(arms)} against ${row.against.join(", ")}` : `measured on ${esc(arms)}`}</div></div>
+          ${row.kind === "comparison" ? metricsL.map(mt => `<figure class="panel"><div class="scroll">${decisionFig(row, mt)}</div></figure>`).join("") : `<div class="panel">${measurementBody(row)}</div>`}
+        </article>`;
+      }).join("")}</div>
+      <div class="block"><header><h3>Accuracy during training</h3><p>The horizontal axis shows epochs (passes through the training data). The vertical axis shows validation accuracy: the percentage of images correctly classified on data held apart from training. Each line is one repeat run; colors identify model variants. These curves track learning, not final test results.</p></header><div class="two" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">${["A", "B", "C"].map(p => `<div class="block"><div class="eyebrow">Principle ${p}</div>${curves(p)}</div>`).join("")}</div></div>
+    </div>
+  </section>`;
+}
+
+/* ---------- log ---------- */
+function log() {
+  const byDay = {};
+  S.decisions.forEach(d => (byDay[d.date] = byDay[d.date] || []).push(d));
+  return `<section class="sec" id="log">
+    <div class="sec-head"><div class="eyebrow">Decision log</div><h2>Project decisions and their reasons</h2><p>Open an entry to read the reasoning behind a design choice or change to the study plan. Entries come from <code>docs/decisions.md</code> and retain the original technical details.</p></div>
+    <div class="sec-body">
+      ${Object.entries(byDay).map(([d, items]) => `<div class="block"><div class="eyebrow">${esc(d)} · ${items.length} entries</div><div>${items.map(it => `<details class="dec"><summary><span>${esc(it.title)}</span></summary><div class="body">${md(it.body)}</div></details>`).join("")}</div></div>`).join("")}
+      <div class="block"><header><h3>Recent code changes</h3><p>Each entry shows a saved version of the project: its identifier, date, and description.</p></header><ul class="commits">${S.commits.map(c => `<li><span class="mono">${esc(c.sha)}</span><span class="mono when">${esc(c.date)}</span><span>${esc(c.subject)}</span></li>`).join("")}</ul></div>
+    </div>
+  </section>`;
+}
+
+/* ---------- mount ---------- */
+document.getElementById("main").innerHTML = hero() + progress() + approach() + metrics() + experiments() + results() + log() +
+  `<footer>Generated ${esc(S.generated_utc.replace("T", " ").slice(0, 16))} UTC from commit <span class="mono">${esc(S.git.sha)}</span>${S.git.dirty ? " with uncommitted changes" : ""}. Every number comes from the repository and <code>results/</code>; refresh with <code>uv run python scripts/make_site.py</code>.</footer>`;
+document.getElementById("stamp").textContent = `updated ${day(S.generated_utc)} ${S.generated_utc.slice(11, 16)} UTC · ${S.git.sha}`;
+
+const tip = document.getElementById("tip");
+function showTip(e) {
+  const t = e.target.closest ? e.target.closest("[data-tip]") : null;
+  if (!t) { tip.hidden = true; return; }
+  tip.innerHTML = t.getAttribute("data-tip");
+  tip.hidden = false;
+  const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = e.clientX + pad, y = e.clientY + pad;
+  if (x + w > innerWidth - 8) x = e.clientX - w - pad;
+  if (y + h > innerHeight - 8) y = e.clientY - h - pad;
+  tip.style.left = Math.max(8, x) + "px"; tip.style.top = Math.max(8, y) + "px";
+}
+document.addEventListener("pointermove", showTip);
+document.addEventListener("pointerdown", showTip);
+document.addEventListener("scroll", () => { tip.hidden = true; }, { passive: true });
+})();
+</script>

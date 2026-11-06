@@ -16,3 +16,4 @@ wandb/
 
 # Claude Code agent worktrees
 .claude/
+site/data.js

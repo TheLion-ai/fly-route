@@ -67,6 +67,7 @@ python scripts/energy.py --arm A-fly
 python scripts/make_tables.py [--gate] [--no-fly-comparison]
 python scripts/make_figures.py
 python scripts/archive.py                            anonymized code archive for OpenReview
+python scripts/make_site.py                          site/data.js for the progress site (site/index.html)
 ```
 
 ## Conventions
