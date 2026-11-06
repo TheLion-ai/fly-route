@@ -57,12 +57,14 @@ def main() -> None:
     s = np.zeros(13)
     sxx = np.zeros((13, 13))
     ratios = []
+    # Every k-th image: the train list is in class order, so its head is a single class.
+    stride = max(1, len(files) // N_SMOOTH_SAMPLE)
     for k, f in enumerate(tqdm(files, desc="train images")):
         x, hw = read(f)
         n += x.shape[1]
         s += x.sum(axis=1)
         sxx += x @ x.T
-        if k < N_SMOOTH_SAMPLE:
+        if k % stride == 0:
             img = x.reshape(13, *hw)
             dx = np.abs(np.diff(img, axis=2)).mean(axis=(1, 2))
             ratios.append(dx / (img.std(axis=(1, 2)) + 1e-6))
