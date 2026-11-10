@@ -226,12 +226,12 @@ footer { border-top: 1px solid var(--line-strong); padding-block: 28px 48px; fon
   <div class="wrap">
     <a class="brand" href="#overview">flyprior</a>
     <nav aria-label="Sections">
-      <a href="#progress">Progress</a>
       <a href="#approach">Approach</a>
-      <a href="#metrics">Connectome metrics</a>
-      <a href="#experiments">Experiments</a>
+      <a href="#experiments">Experiment plan</a>
+      <a href="#metrics">Wiring measurements</a>
       <a href="#results">Results</a>
-      <a href="#log">Decision log</a>
+      <a href="#progress">Progress</a>
+      <a href="#log">Design decisions</a>
     </nav>
     <span class="stamp" id="stamp"></span>
   </div>
@@ -293,14 +293,17 @@ const P = {
   A: {
     name: "A · Balance forward, sideways, and backward signals",
     data: "CIFAR-100: classify images into 100 categories; test damaged images with CIFAR-100-C",
+    motivation: "Most image networks move information forward once. Repeated processing could let later interpretations refine earlier features, but recurrence also costs computation. We ask whether the fly’s allocation of forward, sideways, and backward connections is useful within a fixed computing budget.",
+    plan: "Train A-fly and two performance controls on CIFAR-100. Compare accuracy on ordinary images (A1), then the loss of accuracy on corrupted images (A2). Separately, train A-free without the imposed allocation and measure whether its learned connection strengths approach the fly’s pattern (A3).",
+    terms: "Recurrence means reusing processing blocks over several timesteps. Each timestep updates the network’s internal signals. An inhibitory gate reduces activity by subtraction or division; an additive gate increases it. These operations approximate a biological organizing principle rather than reproducing individual neurons.",
     fly: ["In the optic lobe, the fly’s visual processing region, 45% of connections carry signals forward, 43% sideways within a processing level, and 12% backward.",
           "81% of forward connections increase activity (excitatory); 69% of backward connections reduce it (inhibitory).",
           "Forward and backward signals mostly pass through different neurons."],
     built: ["Three stages unrolled over three timesteps; parameters split 45/43/12 across feedforward, lateral and feedback blocks.",
             "Feedback gate per channel: 31% additive, 69% inhibitory (half subtractive, half divisive). Lateral gate 50/50.",
             "Feedforward and feedback read disjoint channel slices (25% of stages 2 and 3)."],
-    controls: ["A-null keeps every block and permutes the three shares across kinds, with random gate signs.",
-               "A-ff puts everything in feedforward blocks, one timestep, widened to the same unrolled FLOPs.",
+    controls: ["A-null keeps recurrence but reassigns the three shares and randomizes gate signs. It tests the fly-inspired allocation and signs together.",
+               "A-ff uses only forward processing in one timestep. It is widened to spend the same computation, testing whether recurrence helps more than a larger forward-only model.",
                "A-free has the same blocks in equal thirds with no gates. It exists to measure where training moves the share (A3)."],
     arms: {
       "A-fly": "45/43/12 split, 31/69 feedback gate, 50/50 lateral gate, disjoint slices",
@@ -312,14 +315,17 @@ const P = {
   B: {
     name: "B · Keep more units for fine visual detail",
     data: "Tiny-ImageNet: classify images; Oxford-IIIT Pet: identify the pixels belonging to a pet",
+    motivation: "A conventional image network progressively reduces spatial resolution. That saves computation but can discard detail needed to locate object boundaries. The fly retains many neurons representing small regions even late in processing. We test whether retaining fine detail at every stage helps classification or segmentation.",
+    plan: "Train the three B models to classify Tiny-ImageNet images, then fine-tune them to label pet pixels in Oxford-IIIT Pet (B1). Measure the image area influencing each unit and ask whether unit count explains that area better than stage depth does (B2).",
+    terms: "Resolution is the number of spatial positions in a feature map. Each position has several feature channels; positions × channels gives the unit count. A receptive field is the part of the input image that influences a unit. Correlation r describes how two measurements vary together: negative values mean one tends to fall as the other rises.",
     fly: ["Receptive-field size tracks how many neurons a cell type has (r = −0.36) more than its depth (r = 0.30).",
           "Every pathway class spans more than 10× in receptive-field size.",
           "Hundreds of high-resolution neurons persist at every depth."],
     built: ["Four resolution groups (64, 32, 16, 8 px) exist at every stage.",
             "Channels C, 2C, 4C, 8C: each halving of resolution halves the unit count, so the sharpest group is the most numerous.",
             "After each processing block, every resolution group shares information with every other group."],
-    controls: ["B-null is a conventional pyramid: one resolution per stage over the same four resolutions, four stages.",
-               "B-shuffle keeps the four groups and permutes the channel vector across resolutions per seed (matched on FLOPs)."],
+    controls: ["B-null uses a conventional pyramid: one resolution per stage, over four stages. It tests whether keeping several resolutions available together helps at matched weight and computation budgets.",
+               "B-shuffle retains all four resolutions but reassigns their channel counts for each seed. It tests the allocation across resolutions at matched computation; its smaller weight budget limits the interpretation."],
     arms: {
       "B-fly": "Four resolution groups per stage, channels C, 2C, 4C, 8C, exchange after every block",
       "B-null": "Pyramid, one resolution per stage (64 → 8), four stages",
@@ -329,15 +335,18 @@ const P = {
   C: {
     name: "C · Use fewer input groups in later stages",
     data: "EuroSAT: classify satellite images using 13 wavelength bands, arranged into five groups",
+    motivation: "Combining every input immediately lets a network use all available information, but may make it depend on particular combinations. The fly preserves some separate input pathways and mixes others selectively. We test whether this selective mixing helps a model recognize satellite scenes when some wavelength information is missing.",
+    plan: "Train four C models on EuroSAT and compare classification on complete inputs and with one input group removed (C1). In the model that mixes inputs from the start, also test whether training alone narrows input reliance with depth (C2) and strengthens connections between units with similar input reliance (C3).",
+    terms: "A spectral band measures a range of wavelengths. EuroSAT supplies 13 bands, grouped into five related inputs. A tower is a separate processing path. Here a gate is a fixed map of allowed connections between groups; a bottleneck limits how much information paths can exchange. These differ from A’s gates, which control a signal’s effect on activity.",
     fly: ["Central-brain visual neurons draw on fewer effective input channels than optic-lobe projection neurons (median 3.2 vs 4.1 of 8).",
           "Single-channel pathways survive many synapses.",
           "The optic-lobe to central-brain mapping is sparse and block-structured."],
     built: ["The first stage has five separate processing paths (towers), one for each group of satellite wavelength bands.",
             "A fixed connection pattern (gate) keeps two paths limited to one input group each; three other paths each combine two groups.",
             "In the third stage, the paths that mix groups exchange information through just four feature channels (a bottleneck). The two single-group paths stay separate."],
-    controls: ["C-dense-early concatenates all 13 bands at the input.",
-               "C-dense-late keeps five towers to the end and fuses them only at the head.",
-               "C-null keeps the gate's sparsity and draws the assignment per seed."],
+    controls: ["C-dense-early combines all 13 bands at the input. It tests whether unrestricted mixing from the start is sufficient.",
+               "C-dense-late keeps five paths separate until the final prediction. It tests whether delaying all mixing is sufficient.",
+               "C-null keeps the same number of allowed connections but randomizes group assignments. It tests whether the chosen groups matter beyond sparse wiring alone."],
     arms: {
       "C-fly": "Five channel-pure towers, sparse gate, four-channel bottleneck for mixed towers",
       "C-dense-early": "All 13 bands concatenated at the input, plain three-stage network",
@@ -352,9 +361,19 @@ const HTITLE = {
   A3: "Does A-free learn the fly’s balance of connection directions?",
   B1: "Does B-fly improve image classification and pet outlines?",
   B2: "Is the area a unit sees more closely related to unit count than depth?",
-  C1: "Does C-fly classify satellite images better when input bands are missing?",
+  C1: "Does C-fly improve satellite classification with complete or missing inputs?",
   C2: "Do later stages rely on fewer input groups?",
   C3: "Do units with similar input profiles connect more strongly?",
+};
+const QUESTION_PLAN = {
+  A1: ["The fly-inspired recurrence must earn its computing cost.", "Compare ordinary-image accuracy with both randomized recurrence (A-null) and forward-only processing (A-ff)."],
+  A2: ["Feedback may help when an image is unreliable even if clean accuracy changes little.", "Measure the accuracy drop from clean CIFAR-100 to its severity-3 corruptions; compare the reduction in that drop with both A controls."],
+  A3: ["An imposed pattern cannot tell us whether learning would discover it.", "Train A-free from equal parameter allocations, then compare its measured connection-strength shares with its starting values and the fly. Also compare inhibitory feedback with inhibitory lateral connections."],
+  B1: ["Keeping fine spatial detail should be useful if it improves recognition or object boundaries.", "Compare Tiny-ImageNet accuracy and Pet pixel-overlap quality against the pyramid and shuffled-resolution controls."],
+  B2: ["The fly’s receptive-field pattern could reflect how many units a pathway has rather than how deep it is.", "Use input gradients to estimate the image area influencing units in B-fly and B-shuffle. Compare the strength of its correlation with unit count and with stage index."],
+  C1: ["Selective mixing may improve recognition or reduce dependence on a missing wavelength group.", "Compare EuroSAT accuracy on complete inputs and with one group removed against early mixing, late mixing, and randomized sparse mixing."],
+  C2: ["Narrowing is more informative if it emerges without being built into the model.", "Analyze C-dense-early after training. At each depth, estimate the effective number of input groups used: equal reliance on many groups scores higher than reliance concentrated on a few."],
+  C3: ["Similar input reliance may organize learned connections even without separate input paths.", "In C-dense-early, give each unit an input-group profile, called a barcode. Test whether units with more similar profiles connect more strongly than expected after shuffling connection weights."],
 };
 const MLABEL = {
   cifar100_top1: "CIFAR-100 top-1 gain over the control (points)",
@@ -387,7 +406,7 @@ function hero() {
   return `<section class="hero" id="overview">
     <div class="eyebrow">AAAI 2027 NeuroAI workshop study · 2 to 19 November 2026</div>
     <h1>flyprior <span>can fly brain wiring help AI see?</span></h1>
-    <p class="lede">We are testing whether three patterns in the fruit fly’s visual brain can help small AI models recognize images. Each model has about 1 to 1.5 million adjustable weights. We compare fly-inspired models with other models that use similar amounts of computation, and usually similar numbers of weights. We also ask: <b>do models develop fly-like wiring patterns as they learn?</b> The fly reference comes from Hoeller et al., <i>Cell</i> 2026. This page tracks the study’s progress; planned tests are not completed findings.</p>
+    <p class="lede">We are testing whether three patterns in the fruit fly’s visual brain can help small AI models recognize images. Each model has about 1 to 1.5 million adjustable weights. We compare fly-inspired models with other models that use similar amounts of computation, and usually similar numbers of weights. We also ask: <b>do models develop fly-like wiring patterns as they learn?</b> The fly reference comes from Hoeller et al., <i>Cell</i> 2026. The plan below separates two questions: does imposing a fly-inspired pattern improve performance, and does a similar pattern emerge through learning? Read the designs first, then the experiment plan and measurement method. Results and progress reflect saved project records; planned tests are not completed findings.</p>
     <div class="figures">
       <div><span class="v num">${left >= 0 ? left : 0} <small>days</small></span><span class="l">to the deadline, ${day(S.deadline)}</span></div>
       <div><span class="v num">${msDone}<small> / ${S.milestones.length}</small></span><span class="l">milestones done</span></div>
@@ -461,7 +480,7 @@ function progress() {
     <div class="sec-head"><div class="eyebrow">Progress</div><h2>Where the study stands</h2><p>This section shows completed work, upcoming deadlines, and training progress. Status comes from saved project files and run records.</p></div>
     <div class="sec-body">
       <div class="block"><header><h3>Milestones and deadlines</h3><p>Dates show when each milestone is due. The file or check beneath each title is the evidence required to mark it complete. Hover over a timeline dot for its milestone.</p></header><div class="scroll">${timeline()}</div>${milestoneList()}</div>
-      <div class="block"><header><h3>Training grid</h3><p>Each row is a model variant, called an arm. Each column is one of eight repeat runs, numbered 0–7. Each repeat uses a different random seed, which sets the initial weights and any randomized wiring. The fill shows how far that run has progressed. Model names are explained in Approach below.</p></header>${runGrids()}</div>
+      <div class="block"><header><h3>Training grid</h3><p>Each row is a model variant, called an arm. Each column is one of eight repeat runs, numbered 0–7. Each repeat uses a different random seed, which sets the initial weights and any randomized wiring. The fill shows how far that run has progressed. Model names follow the designs introduced in Approach.</p></header>${runGrids()}</div>
     </div>
   </section>`;
 }
@@ -615,6 +634,9 @@ function principleBlock(p) {
   }
   return `<article class="principle" id="principle-${p}">
     <div class="p-head"><div class="p-letter" aria-hidden="true">${p}</div><div><h3>${esc(d.name)}</h3><div class="eyebrow">${esc(d.data)}</div></div></div>
+    <p><b>Why test this?</b> ${esc(d.motivation)}</p>
+    <p>${esc(d.terms)}</p>
+    <p><b>Experiment plan.</b> ${esc(d.plan)}</p>
     <div class="p-map">
       <div><span class="eyebrow">In the fly</span><ul>${d.fly.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
       <div><span class="eyebrow">Built into ${S.fly_arm[p]}</span><ul>${d.built.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
@@ -628,7 +650,7 @@ function approach() {
   return `<section class="sec" id="approach">
     <div class="sec-head"><div class="eyebrow">Approach</div><h2>Three ideas from the fly brain</h2><p>A connectome is a map of neurons and their connections. We turn three patterns in that map into model designs, labeled A, B, and C. Each has a fly-inspired version and comparison models (controls). Controls match computation, and where specified the number of weights, within 3%.</p></div>
     <div class="sec-body">
-      <p class="callout">Reading the designs: a stage is a processing level; a block is a group of operations within it. A feature channel carries a learned visual signal. Feedforward connections carry signals toward the output; lateral connections stay within a level; feedback connections return to an earlier level. A gate controls whether a signal adds to, subtracts from, or scales activity. Model names ending in “fly” use the fly-inspired pattern; the other names identify comparison designs.</p>
+      <p class="callout">Reading the designs: each model variant is called an arm. A seed sets the random starting weights and randomized wiring; every arm is trained eight times, with seeds 0–7. Parameters are adjustable weights, and FLOPs count arithmetic operations. A stage is a processing level; a block is a group of operations within it. A feature channel carries a learned visual signal. Feedforward connections carry signals toward the output; lateral connections stay within a level; feedback connections return to an earlier level. A gate controls whether a signal adds to, subtracts from, or scales activity. Model names ending in “fly” use the fly-inspired pattern; the other names identify comparison designs.</p>
       ${["A", "B", "C"].map(principleBlock).join("")}</div>
   </section>`;
 }
@@ -671,7 +693,7 @@ function metrics() {
         <li><b>Flow layers</b>Simulate signals spreading from the inputs. Assign each point a processing layer when accumulated input crosses a threshold, θ (theta). Calibrate θ so the first processing block is at layer ${cfg.calibration_target_layer}.</li>
         <li><b>Edge classes</b>An edge is feedforward if it climbs more than ${cfg.edge_class_margin} layers, feedback if it falls more than ${cfg.edge_class_margin}, lateral otherwise.</li>
         <li><b>Shares and signs</b>Measure how much total connection strength belongs to each direction, and how much reduces activity. For these measurements, combine channels into processing blocks.</li>
-        <li><b>Channels, wiring, fields</b>An input-group profile (barcode) records where a unit’s information comes from. Use it to measure input diversity (C2), similarity between connected units (C3), and the image area influencing each unit (B2).</li>
+        <li><b>Channels, wiring, fields</b>An input-group profile (barcode) records where a unit’s information comes from. Use it to measure input diversity (C2) and similarity between connected units (C3). Separately, use input gradients to estimate the image area influencing each unit: its effective receptive field (B2).</li>
       </ol></div>
       <div class="block"><header><h3>Check against the published fly brain map</h3><p>${cc.passed ? chip("done", "Passed") : chip("late", "Failed")} &nbsp;Male CNS v1.0: ${cc.n_neurons.toLocaleString("en-US")} neurons, ${(cc.n_edges / 1e6).toFixed(1)} M edges, ${cc.n_seed_neurons.toLocaleString("en-US")} seed neurons, θ = ${cc.theta}, ${cc.n_steps} steps. Thresholds: Spearman ≥ ${cc.thresholds.spearman_min}, each share within ${pct(cc.thresholds.share_tol, 0)} points.</p></header>
         <div class="two">
@@ -743,6 +765,7 @@ function experiments() {
         ${["A", "B", "C"].map(p => `<figure class="panel"><div class="scroll">${budgetPlot(p)}</div></figure>`).join("")}
         ${budgetTable()}
       </div>
+      <div class="block"><header><h3>From preparation to final evaluation</h3><p>First match model budgets, run short checks, and choose one learning rate per dataset using validation images held apart from training. Then train every arm with eight seeds and shared settings. Evaluate each trained model on its test set once, and run the wiring analysis only after the fly cross-check passes. Report every registered question with uncertainty across seeds, including null outcomes. The optional design freeze locks training and analysis settings; records identify whether a run used it.</p></header></div>
       <div class="block"><header><h3>Shared training settings</h3><p>These settings are shared by all variants within each experiment (<code>configs/harness.yaml</code>). An epoch is one pass through the training data. The learning rate controls the size of weight updates.</p></header>
         <dl class="kv">
           <div><dt>Optimizer</dt><dd>SGD, momentum ${t.momentum}</dd></div>
@@ -840,13 +863,15 @@ function results() {
       <div class="block">
         <div class="legend" style="gap:8px">${Object.entries(counts).map(([k, n]) => `${chip(k, `${VLABEL[k]} · ${n}`)}`).join("")}</div>
         <p class="callout">We report all eight questions, whatever the outcome. Better task performance and fly-like wiring are separate findings: a model may learn patterns seen in the fly without becoming more accurate. If neither finding holds, we still report the result.</p>
-        <p class="muted" style="font-size:13.5px">Accuracy is the percentage of correctly classified images (top-1). A gain of one point means, for example, 71% instead of 70%. Pet outline quality uses mean intersection over union (mIoU): how closely predicted and actual pet regions overlap; higher is better. Comparisons pair repeat runs with the same seed, 0–7. We estimate uncertainty by resampling those pairs ${S.hypotheses.ci.n.toLocaleString("en-US")} times (bootstrap). A 95% confidence interval (CI) gives the uncertainty range for the gain. “Support” means the result meets the saved rules; “inconclusive” means the evidence is not decisive; “null” means the rule for support was not met. “Awaiting runs” means the measurements are not available yet. A question with several controls counts as support only if the fly-inspired model beats every control. In each chart, positive values favor the fly-inspired model. Dots show average gains and horizontal lines show 95% confidence intervals. The shaded bands show size-of-gain regions, not a verdict on their own: null below the floor, inconclusive between the floor and the threshold, support above the threshold when the interval also excludes zero and the gain is at least the minimum detectable difference (MDD). Before data, the minimum detectable difference at the assumed SD of ${S.hypotheses.mdd.sd_assumed} points is ${S.mdd_assumed.toFixed(2)} points.</p>
+        <p class="muted" style="font-size:13.5px">Accuracy is the percentage of correctly classified images (top-1). A gain of one point means, for example, 71% instead of 70%. Pet outline quality uses mean intersection over union (mIoU): how closely predicted and actual pet regions overlap; higher is better.</p><p class="muted" style="font-size:13.5px">Comparisons pair repeat runs with the same seed, 0–7. We estimate uncertainty by resampling those pairs ${S.hypotheses.ci.n.toLocaleString("en-US")} times (bootstrap). A 95% confidence interval (CI) gives the uncertainty range for the gain. “Support” means the result meets the saved rules; “inconclusive” means the evidence is not decisive; “null” means the saved null rule applies. “Awaiting runs” means the measurements are not available yet. For B1 and C1, either registered metric can provide support against a given control. A question with several controls counts as support only if the fly-inspired model meets the support rule against every control.</p><p class="muted" style="font-size:13.5px">In each chart, positive values favor the fly-inspired model. Dots show average gains and horizontal lines show 95% confidence intervals. The shaded bands show size-of-gain regions, not a verdict on their own: null below the floor, inconclusive between the floor and the threshold, support above the threshold when the interval also excludes zero and the gain is at least the minimum detectable difference (MDD). Before data, the minimum detectable difference at the assumed SD of ${S.hypotheses.mdd.sd_assumed} points is ${S.mdd_assumed.toFixed(2)} points.</p>
       </div>
       <div class="block">${HYP.map(row => {
         const v = VERDICT[row.id], metricsL = Array.isArray(row.metric) ? row.metric : [row.metric];
         const arms = Array.isArray(row.arm) ? row.arm.join(" and ") : row.arm;
         return `<article class="hyp" id="hyp-${row.id}">
           <div class="hyp-head"><span class="hyp-id">${row.id}</span><h3>${esc(HTITLE[row.id] || row.metric)}</h3>${chip(v ? v.verdict : "missing", VLABEL[v ? v.verdict : "missing"])}</div>
+          <p><b>Motivation.</b> ${esc(QUESTION_PLAN[row.id][0])}</p>
+          <p><b>Plan.</b> ${esc(QUESTION_PLAN[row.id][1])}</p>
           <div class="crit"><div><b>Rule for support:</b> ${esc(row.support)}</div><div><b>Rule for a null result:</b> ${esc(row.null)}</div><div class="muted">${row.kind === "comparison" ? `${esc(arms)} against ${row.against.join(", ")}` : `measured on ${esc(arms)}`}</div></div>
           ${row.kind === "comparison" ? metricsL.map(mt => `<figure class="panel"><div class="scroll">${decisionFig(row, mt)}</div></figure>`).join("") : `<div class="panel">${measurementBody(row)}</div>`}
         </article>`;
@@ -863,6 +888,15 @@ function log() {
   return `<section class="sec" id="log">
     <div class="sec-head"><div class="eyebrow">Decision log</div><h2>Project decisions and their reasons</h2><p>Open an entry to read the reasoning behind a design choice or change to the study plan. Entries come from <code>docs/decisions.md</code> and retain the original technical details.</p></div>
     <div class="sec-body">
+      <div class="block"><header><h3>Why the design changed</h3><p>These revisions address practical limits in matching models and measuring their wiring. The dated entries below preserve the full reasoning and earlier decisions that were later replaced.</p></header>
+        <div class="panel">
+          <p><b>Match cost without changing the research question.</b> Changing overall network width alone could not bring several controls within 3% in both weights and computation: different architectures spend different amounts of computation per weight. The matcher therefore also adjusts how quickly stage widths grow in the affected A and C controls. This makes both budgets match, but adds a difference in width growth that must be acknowledged when interpreting results.</p>
+          <p><b>Give the pyramid control a comparable budget.</b> The original three-stage B-null could not match both budgets. It now uses four stages over the same 64, 32, 16, and 8 pixel resolutions as B-fly, with stage widths adjusted to match both. B-shuffle still matches computation only: moving channels to finer resolutions makes each weight more expensive to use, so matching computation leaves fewer weights. A-ff also matches computation only. Report both budgets alongside performance.</p>
+          <p><b>Measure processing routes rather than block internals.</b> The first channel-level analysis mostly classified edges by their positions inside processing blocks, obscuring the forward, lateral, and feedback routes we wanted to study. Directional shares and inhibitory fractions now use a graph that treats each block as a connection between its input and output channels. Input profiles still use the detailed channel graph. Compare measured strength shares before and after training; allocating 45/43/12% of parameters does not guarantee those same measured shares.</p>
+          <p><b>Choose separate satellite pathways from training data.</b> The two groups kept separate in C-fly are selected for low correlation with the other groups. The full training split selected coastal/atmospheric and visible bands, replacing the provisional visible and short-wave infrared pair. The connection counts and budgets stay the same; C-null randomizes the group choice. This grounds the design in input relationships without consulting test images.</p>
+          <p><b>Separate training readiness from measurement readiness.</b> The architecture comes from published fly statistics, so reproducing the fly analysis need not delay freezing the training design. Analysis settings are included in the opt-in freeze, and trained networks cannot be analyzed until the fly cross-check passes. This permits implementation fixes while preventing later adjustment of frozen measurement settings.</p>
+        </div>
+      </div>
       ${Object.entries(byDay).map(([d, items]) => `<div class="block"><div class="eyebrow">${esc(d)} · ${items.length} entries</div><div>${items.map(it => `<details class="dec"><summary><span>${esc(it.title)}</span></summary><div class="body">${md(it.body)}</div></details>`).join("")}</div></div>`).join("")}
       <div class="block"><header><h3>Recent code changes</h3><p>Each entry shows a saved version of the project: its identifier, date, and description.</p></header><ul class="commits">${S.commits.map(c => `<li><span class="mono">${esc(c.sha)}</span><span class="mono when">${esc(c.date)}</span><span>${esc(c.subject)}</span></li>`).join("")}</ul></div>
     </div>
@@ -870,7 +904,7 @@ function log() {
 }
 
 /* ---------- mount ---------- */
-document.getElementById("main").innerHTML = hero() + progress() + approach() + metrics() + experiments() + results() + log() +
+document.getElementById("main").innerHTML = hero() + approach() + experiments() + metrics() + results() + progress() + log() +
   `<footer>Generated ${esc(S.generated_utc.replace("T", " ").slice(0, 16))} UTC from commit <span class="mono">${esc(S.git.sha)}</span>${S.git.dirty ? " with uncommitted changes" : ""}. Every number comes from the repository and <code>results/</code>; refresh with <code>uv run python scripts/make_site.py</code>.</footer>`;
 document.getElementById("stamp").textContent = `updated ${day(S.generated_utc)} ${S.generated_utc.slice(11, 16)} UTC · ${S.git.sha}`;
 
