@@ -1,0 +1,22 @@
+{
+ "dataset": "cifar100",
+ "arm": "A-fly",
+ "best": 0.2,
+ "scores": {
+  "0.05": {
+   "final_val_top1": 71.9,
+   "nan_events": 0,
+   "record": "/net/people/plgrid/plgbklaudel/fly-route/results/sweeps/A-fly-s0-sweep-02f70460.json"
+  },
+  "0.1": {
+   "final_val_top1": 73.9,
+   "nan_events": 0,
+   "record": "/net/people/plgrid/plgbklaudel/fly-route/results/sweeps/A-fly-s0-sweep-1a0e8dfd.json"
+  },
+  "0.2": {
+   "final_val_top1": 74.78,
+   "nan_events": 0,
+   "record": "/net/people/plgrid/plgbklaudel/fly-route/results/sweeps/A-fly-s0-sweep-3dbca96a.json"
+  }
+ }
+}

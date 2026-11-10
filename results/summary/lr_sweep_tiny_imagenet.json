@@ -1,0 +1,22 @@
+{
+ "dataset": "tiny_imagenet",
+ "arm": "B-fly",
+ "best": 0.2,
+ "scores": {
+  "0.05": {
+   "final_val_top1": 55.07,
+   "nan_events": 0,
+   "record": "/net/people/plgrid/plgbklaudel/fly-route/results/sweeps/B-fly-s0-sweep-9739fe8c.json"
+  },
+  "0.1": {
+   "final_val_top1": 55.85,
+   "nan_events": 0,
+   "record": "/net/people/plgrid/plgbklaudel/fly-route/results/sweeps/B-fly-s0-sweep-3408ab45.json"
+  },
+  "0.2": {
+   "final_val_top1": 56.16,
+   "nan_events": 0,
+   "record": "/net/people/plgrid/plgbklaudel/fly-route/results/sweeps/B-fly-s0-sweep-a0cb88c9.json"
+  }
+ }
+}

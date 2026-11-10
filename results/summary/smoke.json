@@ -1,0 +1,500 @@
+{
+ "A-fly-s0-smoke-f71d3bdc": {
+  "arm": "A-fly",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.cifar100=1",
+   "++train.lr.cifar100=0.1"
+  ],
+  "status": "done",
+  "val_top1": [
+   11.84
+  ],
+  "nan_events": 0,
+  "wall_s": 25.02734112739563
+ },
+ "A-null-s0-smoke-84520f8c": {
+  "arm": "A-null",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.cifar100=1",
+   "++train.lr.cifar100=0.1"
+  ],
+  "status": "done",
+  "val_top1": [
+   10.86
+  ],
+  "nan_events": 0,
+  "wall_s": 25.67060947418213
+ },
+ "A-ff-s0-smoke-c1b7f4e4": {
+  "arm": "A-ff",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.cifar100=1",
+   "++train.lr.cifar100=0.1"
+  ],
+  "status": "done",
+  "val_top1": [
+   16.02
+  ],
+  "nan_events": 0,
+  "wall_s": 5.206390380859375
+ },
+ "A-free-s0-smoke-01f2787e": {
+  "arm": "A-free",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.cifar100=1",
+   "++train.lr.cifar100=0.1"
+  ],
+  "status": "done",
+  "val_top1": [
+   11.14
+  ],
+  "nan_events": 0,
+  "wall_s": 25.943968296051025
+ },
+ "B-fly-s0-smoke-413239a3": {
+  "arm": "B-fly",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.tiny_imagenet=1",
+   "++train.lr.tiny_imagenet=0.1"
+  ],
+  "status": "done",
+  "val_top1": [
+   7.55
+  ],
+  "nan_events": 0,
+  "wall_s": 143.89499425888062
+ },
+ "B-null-s0-smoke-e26b3ac4": {
+  "arm": "B-null",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.tiny_imagenet=1",
+   "++train.lr.tiny_imagenet=0.1"
+  ],
+  "status": "done",
+  "val_top1": [
+   5.9
+  ],
+  "nan_events": 0,
+  "wall_s": 9.454120874404907
+ },
+ "B-shuffle-s0-smoke-ef6a9004": {
+  "arm": "B-shuffle",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.tiny_imagenet=1",
+   "++train.lr.tiny_imagenet=0.1"
+  ],
+  "status": "done",
+  "val_top1": [
+   7.0
+  ],
+  "nan_events": 0,
+  "wall_s": 218.22332310676575
+ },
+ "C-fly-s0-smoke-e6fb183b": {
+  "arm": "C-fly",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.eurosat=1",
+   "++train.lr.eurosat=0.1"
+  ],
+  "status": "done",
+  "val_top1": [
+   81.85185185185185
+  ],
+  "nan_events": 0,
+  "wall_s": 13.71055293083191
+ },
+ "C-dense-early-s0-smoke-675e35f0": {
+  "arm": "C-dense-early",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.eurosat=1",
+   "++train.lr.eurosat=0.1"
+  ],
+  "status": "done",
+  "val_top1": [
+   74.5925925925926
+  ],
+  "nan_events": 0,
+  "wall_s": 4.301934003829956
+ },
+ "C-dense-late-s0-smoke-b753bc69": {
+  "arm": "C-dense-late",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.eurosat=1",
+   "++train.lr.eurosat=0.1"
+  ],
+  "status": "done",
+  "val_top1": [
+   75.44444444444444
+  ],
+  "nan_events": 0,
+  "wall_s": 16.247758150100708
+ },
+ "C-null-s0-smoke-eed9a746": {
+  "arm": "C-null",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.eurosat=1",
+   "++train.lr.eurosat=0.1"
+  ],
+  "status": "done",
+  "val_top1": [
+   79.33333333333333
+  ],
+  "nan_events": 0,
+  "wall_s": 13.188454151153564
+ },
+ "A-fly-s0-smoke-88a27414": {
+  "arm": "A-fly",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.cifar100=20",
+   "++model.fb_inhibitory=0.50",
+   "++train.lr.cifar100=0.1"
+  ],
+  "status": "done",
+  "val_top1": [
+   11.98,
+   19.12,
+   23.34,
+   32.44,
+   38.6,
+   36.04,
+   41.82,
+   45.96,
+   48.82,
+   45.3,
+   50.22,
+   52.64,
+   52.16,
+   53.9,
+   53.04,
+   53.98,
+   53.38,
+   53.98,
+   53.4,
+   53.74
+  ],
+  "nan_events": 0,
+  "wall_s": 441.2166397571564
+ },
+ "A-fly-s0-smoke-f12c00f1": {
+  "arm": "A-fly",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.cifar100=20",
+   "++model.fb_inhibitory=0.69",
+   "++train.lr.cifar100=0.1"
+  ],
+  "status": "done",
+  "val_top1": [
+   11.84,
+   19.22,
+   22.26,
+   28.98,
+   34.66,
+   41.52,
+   44.74,
+   46.04,
+   49.28,
+   45.18,
+   49.76,
+   53.0,
+   54.18,
+   53.6,
+   52.9,
+   54.04,
+   52.9,
+   53.0,
+   52.18,
+   52.58
+  ],
+  "nan_events": 0,
+  "wall_s": 440.9725570678711
+ },
+ "A-fly-s0-smoke-3a7710f7": {
+  "arm": "A-fly",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.cifar100=20",
+   "++model.fb_inhibitory=0.85",
+   "++train.lr.cifar100=0.1"
+  ],
+  "status": "done",
+  "val_top1": [
+   11.58,
+   19.74,
+   25.08,
+   25.82,
+   37.24,
+   37.14,
+   39.02,
+   40.8,
+   46.26,
+   39.62,
+   45.06,
+   49.04,
+   51.38,
+   55.06,
+   50.26,
+   51.58,
+   48.56,
+   50.96,
+   50.6,
+   49.56
+  ],
+  "nan_events": 0,
+  "wall_s": 442.3823573589325
+ },
+ "A-fly-s0-smoke-373ce00b": {
+  "arm": "A-fly",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.cifar100=1"
+  ],
+  "status": "done",
+  "val_top1": [
+   11.2
+  ],
+  "nan_events": 0,
+  "wall_s": 24.539188385009766
+ },
+ "A-null-s0-smoke-6bd20bbc": {
+  "arm": "A-null",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.cifar100=1"
+  ],
+  "status": "done",
+  "val_top1": [
+   11.88
+  ],
+  "nan_events": 0,
+  "wall_s": 24.293938875198364
+ },
+ "A-ff-s0-smoke-a899e194": {
+  "arm": "A-ff",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.cifar100=1"
+  ],
+  "status": "done",
+  "val_top1": [
+   14.92
+  ],
+  "nan_events": 0,
+  "wall_s": 4.281940221786499
+ },
+ "A-free-s0-smoke-45763141": {
+  "arm": "A-free",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.cifar100=1"
+  ],
+  "status": "done",
+  "val_top1": [
+   12.3
+  ],
+  "nan_events": 0,
+  "wall_s": 24.5976779460907
+ },
+ "B-fly-s0-smoke-645b666d": {
+  "arm": "B-fly",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.tiny_imagenet=1"
+  ],
+  "status": "done",
+  "val_top1": [
+   8.85
+  ],
+  "nan_events": 0,
+  "wall_s": 140.68137073516846
+ },
+ "B-null-s0-smoke-947c54c8": {
+  "arm": "B-null",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.tiny_imagenet=1"
+  ],
+  "status": "done",
+  "val_top1": [
+   8.8
+  ],
+  "nan_events": 0,
+  "wall_s": 7.6009931564331055
+ },
+ "B-shuffle-s0-smoke-67b7ec63": {
+  "arm": "B-shuffle",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.tiny_imagenet=1"
+  ],
+  "status": "done",
+  "val_top1": [
+   7.84
+  ],
+  "nan_events": 0,
+  "wall_s": 214.29930996894836
+ },
+ "C-fly-s0-smoke-175b7e47": {
+  "arm": "C-fly",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.eurosat=1"
+  ],
+  "status": "done",
+  "val_top1": [
+   79.96296296296296
+  ],
+  "nan_events": 0,
+  "wall_s": 13.56693696975708
+ },
+ "C-dense-early-s0-smoke-55f19a10": {
+  "arm": "C-dense-early",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.eurosat=1"
+  ],
+  "status": "done",
+  "val_top1": [
+   75.66666666666667
+  ],
+  "nan_events": 0,
+  "wall_s": 4.162503242492676
+ },
+ "C-dense-late-s0-smoke-0544de85": {
+  "arm": "C-dense-late",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.eurosat=1"
+  ],
+  "status": "done",
+  "val_top1": [
+   70.11111111111111
+  ],
+  "nan_events": 0,
+  "wall_s": 16.200605869293213
+ },
+ "C-null-s0-smoke-3c22af1d": {
+  "arm": "C-null",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.eurosat=1"
+  ],
+  "status": "done",
+  "val_top1": [
+   81.88888888888889
+  ],
+  "nan_events": 0,
+  "wall_s": 12.978094816207886
+ },
+ "A-fly-s0-smoke-ad07acb2": {
+  "arm": "A-fly",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.cifar100=20",
+   "++model.fb_inhibitory=0.50"
+  ],
+  "status": "done",
+  "val_top1": [
+   13.34,
+   24.3,
+   27.86,
+   36.78,
+   37.18,
+   39.04,
+   45.16,
+   45.4,
+   46.16,
+   51.5,
+   52.48,
+   57.98,
+   58.04,
+   61.38,
+   64.3,
+   68.08,
+   69.18,
+   70.66,
+   71.1,
+   70.98
+  ],
+  "nan_events": 0,
+  "wall_s": 431.99008679389954
+ },
+ "A-fly-s0-smoke-fd06b39f": {
+  "arm": "A-fly",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.cifar100=20",
+   "++model.fb_inhibitory=0.69"
+  ],
+  "status": "done",
+  "val_top1": [
+   11.2,
+   19.34,
+   25.58,
+   30.64,
+   33.78,
+   39.66,
+   42.14,
+   44.88,
+   49.88,
+   51.5,
+   57.18,
+   57.02,
+   59.06,
+   62.46,
+   64.2,
+   66.74,
+   68.3,
+   70.16,
+   70.4,
+   70.92
+  ],
+  "nan_events": 0,
+  "wall_s": 430.29851388931274
+ },
+ "A-fly-s0-smoke-78a796d9": {
+  "arm": "A-fly",
+  "overrides": [
+   "job=smoke",
+   "train.epochs.cifar100=20",
+   "++model.fb_inhibitory=0.85"
+  ],
+  "status": "done",
+  "val_top1": [
+   12.66,
+   21.28,
+   29.34,
+   31.42,
+   40.28,
+   39.74,
+   42.64,
+   45.66,
+   52.5,
+   48.24,
+   55.86,
+   57.14,
+   58.94,
+   62.48,
+   63.0,
+   67.6,
+   68.68,
+   71.02,
+   71.5,
+   71.38
+  ],
+  "nan_events": 0,
+  "wall_s": 430.8236005306244
+ }
+}

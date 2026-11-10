@@ -1,0 +1,22 @@
+{
+ "dataset": "eurosat",
+ "arm": "C-fly",
+ "best": 0.05,
+ "scores": {
+  "0.05": {
+   "final_val_top1": 99.18518518518519,
+   "nan_events": 0,
+   "record": "/net/people/plgrid/plgbklaudel/fly-route/results/sweeps/C-fly-s0-sweep-a291040f.json"
+  },
+  "0.1": {
+   "final_val_top1": 99.07407407407408,
+   "nan_events": 0,
+   "record": "/net/people/plgrid/plgbklaudel/fly-route/results/sweeps/C-fly-s0-sweep-b8019255.json"
+  },
+  "0.2": {
+   "final_val_top1": 99.11111111111111,
+   "nan_events": 0,
+   "record": "/net/people/plgrid/plgbklaudel/fly-route/results/sweeps/C-fly-s0-sweep-6a44b915.json"
+  }
+ }
+}
