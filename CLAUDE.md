@@ -68,6 +68,13 @@ python scripts/make_tables.py [--gate] [--no-fly-comparison]
 python scripts/make_figures.py
 python scripts/archive.py                            anonymized code archive for OpenReview
 python scripts/make_site.py                          site/data.js for the progress site (site/index.html)
+
+On Athena (SLURM, A100; settings in scripts/slurm/env.sh), from ~/fly-route:
+bash scripts/slurm/setup.sh                          login node, once: uv, venv, data, Hoeller, band stats
+source scripts/slurm/env.sh                          once per shell, then single-GPU jobs:
+sbatch scripts/slurm/test_slow.sh                    Hoeller cross-check test, one epoch of every arm
+sbatch scripts/slurm/smoke.sh                        smoke runs of every arm, gate-share sweep
+sbatch -J flyprior-sweep-cifar100 --export=ALL,DS=cifar100 scripts/slurm/sweep.sh   one task per grid LR
 ```
 
 ## Conventions

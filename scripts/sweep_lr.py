@@ -1,10 +1,13 @@
 """The shared learning-rate sweep for one dataset (SPEC section 6.3).
 
 Usage: python scripts/sweep_lr.py --dataset cifar100 --gpus 0,1
+       python scripts/sweep_lr.py --dataset cifar100 --lr_index 0   one grid LR (one SLURM job)
 
 Trains the fly arm at seed 0 for the full epoch count at each LR in train.lr_grid, scores
 each by final-epoch validation top-1, and writes the best into configs/harness.lr.yaml.
-Every other arm of the principle inherits it. Records go to results/sweeps/.
+Every other arm of the principle inherits it. Records go to results/sweeps/. With
+--lr_index only that LR trains; the scoring runs once every LR of the grid has finished, so
+the last of the per-LR jobs to finish writes the result.
 """
 
 import argparse
@@ -20,10 +23,15 @@ from flyprior.util.record import RunRecord
 FLY_FOR = {"cifar100": FLY_ARM["A"], "tiny_imagenet": FLY_ARM["B"], "eurosat": FLY_ARM["C"]}
 
 
+def finished(record) -> bool:
+    return record.exists() and bool(RunRecord.load(record).get("timestamps", {}).get("finished"))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", required=True, choices=sorted(FLY_FOR))
     ap.add_argument("--gpus", default="0")
+    ap.add_argument("--lr_index", type=int, default=None, help="train only train.lr_grid[i]")
     args = ap.parse_args()
     ds, arm = args.dataset, FLY_FOR[args.dataset]
     grid = to_run_cfg(compose(arm, 0)).train.lr_grid
@@ -39,12 +47,20 @@ def main() -> None:
         )
         for lr, p in runs
     ]
+    if args.lr_index is not None:
+        jobs = [jobs[args.lr_index]]
     run(jobs, args.gpus.split(","), RESULTS / "logs")
+    if failed := [j.name for j in jobs if j.status == "failed"]:
+        raise SystemExit(f"{failed} failed; see results/logs/; re-run to resume")
+    unfinished = [p.run_id for _, p in runs if not finished(p.record)]
+    if unfinished and args.lr_index is not None:
+        logger.info(f"{ds}: waiting for {unfinished}; the last LR to finish scores the sweep")
+        return
+    if unfinished:
+        raise SystemExit(f"{unfinished} did not finish; re-run to resume")
     scores = {}
     for lr, p in runs:
         rec = RunRecord.load(p.record)
-        if not rec.get("timestamps", {}).get("finished"):
-            raise SystemExit(f"{p.run_id} did not finish; re-run to resume it")
         scores[lr] = {
             "final_val_top1": rec["train"]["val_top1"][-1],
             "nan_events": rec["train"]["nan_events"],
