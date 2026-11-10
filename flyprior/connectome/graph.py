@@ -26,7 +26,9 @@ Edges
 - BatchNorm is folded into the incoming edges of the channels it normalizes: every
   incoming edge of channel o is scaled by |gamma_o| / sqrt(var_o + eps) (``fold_bn``). For
   Principle A's per-timestep state BatchNorms the factor is the mean over timesteps; it
-  scales every input of the state alike, so it cancels under input normalization.
+  scales every input of the state alike, so it cancels under input normalization. The
+  BatchNorms inside Principle A's blocks share gamma and keep a variance per timestep; their
+  factor is the mean over timesteps too.
 - Parameter-free connections of an existing node into a sum weigh `identity_weight` per
   channel: residual identity shortcuts, an Exchange's own-group path, Principle A's gate
   pass-throughs (lateral and feedback block output channel c to state channel c; also
@@ -171,10 +173,12 @@ class _Builder:
         bns = bns if isinstance(bns, list | tuple) else [bns]
         for bn in bns:
             self.used[id(bn)] += 1
-        g = np.stack(
+        g = np.concatenate(  # one row per timestep of a per-timestep BatchNorm
             [
-                (_np(bn.weight) if bn.weight is not None else 1.0)
-                / np.sqrt(_np(bn.running_var) + bn.eps)
+                np.atleast_2d(
+                    (_np(bn.weight) if bn.weight is not None else 1.0)
+                    / np.sqrt(_np(bn.running_var) + bn.eps)
+                )
                 for bn in bns
             ]
         )

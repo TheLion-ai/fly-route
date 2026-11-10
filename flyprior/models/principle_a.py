@@ -8,6 +8,10 @@ Three stages hold states h_s(t). For t = 1..T:
 Lateral and feedback terms are skipped at t = 1, where their inputs are zero. The readout is
 the classifier head on h_3(T).
 
+The FF, lateral and feedback blocks are reused at every timestep, but their inputs differ by
+timestep, so each BatchNorm inside them keeps running statistics per timestep (`StepBatchNorm`;
+weight and bias are shared, so parameters and FLOPs are those of a plain BatchNorm).
+
 Parameters of the FF, lateral and feedback blocks follow `split` within `kind_split_tol`:
 each kind's ConvBlocks get an inner width `hidden = m_k * out_ch`, with m = 1 for the kind
 holding the largest share and the other multipliers solved to hit the split.
@@ -33,6 +37,38 @@ def block_params(in_ch: int, out_ch: int, hidden: int, depth: int, stride: int) 
     bn = 2 * hidden * (depth - 1) + 2 * out_ch
     short = in_ch * out_ch if (in_ch != out_ch or stride != 1) else 0
     return conv + bn + short
+
+
+class StepBatchNorm(nn.BatchNorm2d):
+    """BatchNorm with one weight and bias and separate running statistics per timestep `t`."""
+
+    def __init__(self, bn: nn.BatchNorm2d, steps: int):
+        super().__init__(bn.num_features)
+        self.register_buffer("running_mean", torch.zeros(steps, bn.num_features))
+        self.register_buffer("running_var", torch.ones(steps, bn.num_features))
+        self.t = 0
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return F.batch_norm(
+            x,
+            self.running_mean[self.t],
+            self.running_var[self.t],
+            self.weight,
+            self.bias,
+            self.training,
+            self.momentum,
+            self.eps,
+        )
+
+
+def per_step(blocks: nn.ModuleList, steps: int) -> list[StepBatchNorm]:
+    """Replace every BatchNorm of the blocks' bodies by a StepBatchNorm; returns them."""
+    out = []
+    for blk in blocks:
+        for layer in blk.body:
+            layer[1] = StepBatchNorm(layer[1], steps)
+            out.append(layer[1])
+    return out
 
 
 class PrincipleA(nn.Module):
@@ -104,6 +140,12 @@ class PrincipleA(nn.Module):
         self.fb = nn.ModuleList(
             [ConvBlock(i, o, s, depth, h) for (i, o, s), h in zip(specs["fb"], hidden["fb"])]
         )
+        # Lateral and feedback blocks first run at the second timestep.
+        self.step_bns = [
+            (per_step(self.ff, timesteps), 0),
+            (per_step(self.lat, max(1, timesteps - 1)), 1),
+            (per_step(self.fb, max(1, timesteps - 1)), 1),
+        ]
         self.lat_gate = nn.ModuleList([SignGate(k) for k in lat_kinds]) if lat_kinds else None
         self.fb_gate = nn.ModuleList([SignGate(k) for k in fb_kinds]) if fb_kinds else None
         self.bn = nn.ModuleList(
@@ -165,6 +207,9 @@ class PrincipleA(nn.Module):
         x0 = self.stem(x)
         h = None
         for t in range(self.timesteps):
+            for bns, first in self.step_bns:
+                for bn in bns:
+                    bn.t = max(0, t - first)
             new = []
             for s in range(3):
                 src = x0 if s == 0 else new[s - 1]

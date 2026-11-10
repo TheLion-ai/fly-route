@@ -56,3 +56,19 @@ def test_unrolled_flops_are_3ff_2lat_2fb():
     fb = f(model.fb[0], model.fb_ch[1], 16) + f(model.fb[1], model.fb_ch[2], 8)
     head = 2 * w[2] * 100
     assert flops(model, (1, 3, 32, 32)) == stem + 3 * ff + 2 * lat + 2 * fb + head
+
+
+def test_eval_mode_matches_batch_statistics():
+    # Blocks are reused at every timestep and their inputs differ by timestep, so their
+    # BatchNorms need statistics per timestep; with shared ones eval mode departs from training.
+    torch.manual_seed(0)
+    x = torch.randn(32, 3, 32, 32)
+    for arm in ("A-fly", "A-null", "A-free"):
+        model = build_model(to_run_cfg(compose(arm, 0)))
+        for m in model.modules():
+            if isinstance(m, torch.nn.BatchNorm2d):
+                m.momentum = 1.0  # running statistics = this batch's
+        with torch.no_grad():
+            train_out = model.train()(x)
+            eval_out = model.eval()(x)
+        assert torch.allclose(train_out, eval_out, atol=2e-2), (train_out - eval_out).abs().max()
