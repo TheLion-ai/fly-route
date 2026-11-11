@@ -164,3 +164,13 @@ Found from the CIFAR-100 LR sweep of 8 Nov: A-fly's validation top-1 peaked near
 User's choice: every BatchNorm inside those blocks keeps running statistics per timestep and one shared weight and bias (`StepBatchNorm` in `flyprior/models/principle_a.py`). Lateral and feedback blocks hold T - 1 sets, since they first run at the second timestep. Trainable parameters, FLOPs, the kind split and the matched configs are unchanged (`check_match.py --principle A` passes as before). It applies to A-fly, A-null and A-free alike; A-ff and the B and C arms have no reused blocks. In the weight graph these BatchNorms fold as the mean over timesteps of |gamma|/sigma_t, the convention of the state BatchNorms. The alternative, separate BatchNorms per timestep, would triple the block BatchNorm parameters and force a rematch.
 
 The 8 Nov CIFAR-100 sweep, its LR (0.2) and the A-arm smoke and gate-share runs were scored with the broken eval mode. Their records and checkpoints are moved to `results/pre_bnfix/` on Athena and the runs are repeated. The Tiny-ImageNet and EuroSAT sweeps are unaffected.
+
+## 2026-11-10
+
+### Learning rates, design freeze, launch of grid A
+
+The CIFAR-100 sweep repeated after the BatchNorm fix: final validation top-1 71.9 / 73.9 / 74.78 at LR 0.05 / 0.1 / 0.2, no NaN events, final within 0.6 points of the peak at every LR. Tiny-ImageNet (B-fly): 55.07 / 55.85 / 56.16. EuroSAT (C-fly): 99.19 / 99.07 / 99.11. Chosen: 0.2, 0.2, 0.05. For CIFAR-100 and Tiny-ImageNet the best LR is the top of the grid; the grid was not extended (the last doubling gained 0.9 and 0.3 points, and the rate is shared by all arms). Because the A100 partition started no jobs on 9 to 10 Nov, the sweep and smoke runs went through the `plgrid-now` partition as 1 h jobs resuming from checkpoints.
+
+User's choice: freeze on 10 Nov, two days after the planned 8 Nov, with the control arms having run one epoch each (only the fly arms ran the full schedule, in the sweeps). `scripts/freeze.py` wrote `configs/frozen.lock` at d73eb30 and tagged `design-freeze`.
+
+`scripts/slurm/grid.sh` runs a principle's grid as one job with 4 GPUs on one node, 24 h, one run per GPU through the run queue; re-submitting resumes it.
