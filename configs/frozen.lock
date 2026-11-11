@@ -1,0 +1,43 @@
+{
+ "utc": "2026-11-11T03:44:38+00:00",
+ "git_sha": "d73eb3066db80c5ca270dc6aaa77041cf4977fe5",
+ "arms": {
+  "A-fly": "3dbca96a9f5d0b63ce0dd4757f607167dce8ff4d595fc65ab73d8c32a028b96a",
+  "A-null": "99bde8a433f08cb4132fd567a274aea1ca123fb3a08a471f114fbb67f71d49f4",
+  "A-ff": "0aa6e43bc48f366378468f5ceb073fd13ef5cedfa4ca0f0f9b839e6234e78155",
+  "A-free": "b04963b96289b1ebf7f56c340f4c206bfd1d93efa8f056918b66a20ff72ad59a",
+  "B-fly": "a0cb88c97e74969775f3773164c14df4009272d4fa83724b83457bc846847a0b",
+  "B-null": "ae575841b8a8d69753bf832534c1b2642ba1466867f87e94f9a8dced5c270094",
+  "B-shuffle": "4ee521c96528414b335f8dc418cea359b4eeb8cfce0bd8f775f28c0f53a1790e",
+  "C-fly": "7853c145b17758783b940f4ef150cb05b179a3707c19928256dcd528a5260296",
+  "C-dense-early": "57878cc3f1dfb3aa4c09b6c48838faf30ae0344fbf524ffe7c4c3311b7067dc2",
+  "C-dense-late": "dd82001cd7080c3151395670cfbf6a6debbaee45bf213c82bc51ed08e71332e5",
+  "C-null": "70bcaa9851d58cdc612bf7213d8fc35e6f5bc1f6a1fe52b6ab2b15700a5cf2e3"
+ },
+ "files": {
+  "configs/arm/A-ff.yaml": "c10e1fc148314e713a6da90fefdf077239cb28d543b33240d054e3e2be3fd788",
+  "configs/arm/A-fly.yaml": "fefab1b03c7ef03efb0ba1e800ea611248e86e47ee1315812834b63766b1adb6",
+  "configs/arm/A-free.yaml": "8192bebccda9bc05b7c9acc0838cb9cb6aa6fe50e77408da21835a68a718ae15",
+  "configs/arm/A-null.yaml": "ae391903385bb4948fcfef0b9752b42afe1c55cc2bea13e6207344dd3aa82125",
+  "configs/arm/B-fly.yaml": "e87063cd88b3b872a35ff2b20e12ebd0d25710c835585b6974076706a87fd00e",
+  "configs/arm/B-null.yaml": "8f49b42f3a52c7e1fe72ab7a0abd2a12ecba29c954db2cb464731e514c4d39cd",
+  "configs/arm/B-shuffle.yaml": "49d1541b7fcf618ed86e6076b04a809a69f571b1612a83dec08540884bb973b9",
+  "configs/arm/C-dense-early.yaml": "72425995899873852b9475a55d880dc6b8efbf091482dc0041e1e0b0571e2864",
+  "configs/arm/C-dense-late.yaml": "e73ce1fd79f15f425ca4bb45215c6131f4a80424f7335c994367d57d1af49cd4",
+  "configs/arm/C-fly.yaml": "ca034abda27ddd46ea30b7a872ad1a7750cb51cc5967cdae10ab149388755e84",
+  "configs/arm/C-null.yaml": "e1331770ab7a36f03c2f52c083a2eeec92acf5b00008c02a1d679ce5f2737d76",
+  "configs/connectome.yaml": "b6a530d1a88a9198a5039c55259625523b448099c6e7ee34f167b42d58b05e6e",
+  "configs/eurosat_groups.yaml": "ea5a2bd8dfcce9e8bc480b6da70d51921bbd6bef6009a0c6cda1e4aa5d28c1ba",
+  "configs/harness.lr.yaml": "e9818c4f41ca7adc8dae2847251bf178395dcca030e34590194eba2d963f2022",
+  "configs/harness.yaml": "b4b5cfda426a6eee865b9374a60790d0b9d49718c58dd92a5788d5a524e82ce1",
+  "configs/matched/A-ff.yaml": "f957641aea1e97a70b611aa7592644151a3182c775bd753d2836a68b8bcfe0c3",
+  "configs/matched/A-free.yaml": "23748ec9f0d81568c86b2aac025626b6789dec1ce63ce12647e687d267d1346d",
+  "configs/matched/A-null.yaml": "f5cbffb32a3ac6f123b17b5c60b44ca817fdff2be4d67969acc730db9434f346",
+  "configs/matched/B-null.yaml": "193620273e8566e825a2734044a2814f77b8dd495115f9926ce006c3c0d4cae1",
+  "configs/matched/B-shuffle.yaml": "28dfd492fe928efd76d32e0cbb402457c1040c76f5def5b8a09ab091c116f05a",
+  "configs/matched/C-dense-early.yaml": "1cbb6269a18864cebdad439a1066a3972c84e6fcf702961cb72c2f215cfd5e3c",
+  "configs/matched/C-dense-late.yaml": "e7f75c067cda39763469fe0a60c4c1f673ccaab2b9f61d4a997ad99254c32d4e",
+  "configs/matched/C-null.yaml": "926b09d3012cde9b507f76970bd57698e698d19b48b0c0b4070100221bb1b0b4",
+  "configs/train.yaml": "ad542eb213c1d4850f271e5ebd317297c645addba75b0c238f42cab5cb9b7afc"
+ }
+}
