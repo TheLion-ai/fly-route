@@ -76,6 +76,7 @@ sbatch scripts/slurm/test_slow.sh                    Hoeller cross-check test, o
 sbatch scripts/slurm/smoke.sh                        smoke runs of every arm, gate-share sweep
 sbatch -J flyprior-sweep-cifar100 --export=ALL,DS=cifar100 scripts/slurm/sweep.sh   one task per grid LR
 sbatch -J flyprior-grid-A --export=ALL,P=A scripts/slurm/grid.sh   a principle's grid, 4 GPUs, resumable
+sbatch -J flyprior-eval-A --export=ALL,RUNS='A-*' scripts/slurm/evaluate.sh   test set once, then analysis
 ```
 
 ## Conventions
