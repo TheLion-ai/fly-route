@@ -174,3 +174,11 @@ The CIFAR-100 sweep repeated after the BatchNorm fix: final validation top-1 71.
 User's choice: freeze on 10 Nov, two days after the planned 8 Nov, with the control arms having run one epoch each (only the fly arms ran the full schedule, in the sweeps). `scripts/freeze.py` wrote `configs/frozen.lock` at d73eb30 and tagged `design-freeze`.
 
 `scripts/slurm/grid.sh` runs a principle's grid as one job with 4 GPUs on one node, 24 h, one run per GPU through the run queue; re-submitting resumes it.
+
+## 2026-11-12
+
+### A restart before the first checkpoint duplicated epochs in the record
+
+Grids A and C ran as chains of 1 h jobs on `plgrid-now` (the A100 partition started nothing). One run, `C-dense-late-s5`, was stopped six epochs in, before its first checkpoint; the restart trained it from epoch 0 again but kept the six per-epoch entries already in its record, which ended with 106 epochs. Training and the final accuracy were unaffected (the repeated epochs reproduced the same values). Fix: `flyprior/train/loop.py` trims the per-epoch lists to the resume epoch whether or not a checkpoint exists. User's choice: apply it during grid B and repeat `C-dense-late-s5`; its first record and checkpoint are kept in `results/superseded/` on Athena. Runs made after the fix record a later commit; the frozen configs are unchanged.
+
+Tests on synthetic data no longer read the real `configs/frozen.lock` (their shortened configs differ from it by design).

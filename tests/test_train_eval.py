@@ -48,8 +48,9 @@ def test_train_then_evaluate_once(fake_data, tmp_path, arm):
         evaluate(RunRecord.load(p.record), p.checkpoints, device="cpu")
 
 
-def test_resume_reproduces_an_uninterrupted_run(fake_data, tmp_path, monkeypatch):
-    ov = [*short("A-fly", epochs=3), "model.base_width=16"]
+@pytest.mark.parametrize("every", [1, 3])  # 3: the crash comes before the first checkpoint
+def test_resume_reproduces_an_uninterrupted_run(fake_data, tmp_path, monkeypatch, every):
+    ov = [*short("A-fly", epochs=3), "model.base_width=16", f"train.checkpoint_every={every}"]
     cfg = to_run_cfg(compose("A-fly", 2, ov))
     full = loop.train(cfg, paths(tmp_path, "full", "dev"), ov, device="cpu")
 

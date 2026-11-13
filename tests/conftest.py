@@ -8,6 +8,7 @@ import pytest
 
 from flyprior.data.datasets import CIFAR100C, cache_path
 from flyprior.data.splits import write_split
+from flyprior.util import freeze
 
 SHAPES = {  # name: (pool size, channels, side, classes)
     "cifar100": (120, 3, 32, 100),
@@ -19,6 +20,8 @@ SHAPES = {  # name: (pool size, channels, side, classes)
 
 @pytest.fixture
 def fake_data(tmp_path, monkeypatch):
+    # Runs on synthetic data use shortened configs; they are not checked against the real lock.
+    monkeypatch.setattr(freeze, "LOCK", tmp_path / "frozen.lock")
     rng = np.random.default_rng(0)
     for name, (n, c, s, k) in SHAPES.items():
         dtype = np.float16 if name == "eurosat" else np.uint8

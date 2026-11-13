@@ -194,10 +194,11 @@ def train(cfg: RunCfg, paths: RunPaths, overrides: list[str], device=None) -> Ru
         opt.load_state_dict(state["opt"])
         sched.load_state_dict(state["sched"])
         start = state["epoch"] + 1
-        for key in ("val_top1", "train_loss", "lr_at_epoch", "epoch_s"):
-            record["train"][key] = record["train"][key][:start]
-        record["train"]["nan_events"] = state["nan_events"]
         logger.info(f"{paths.run_id}: resuming at epoch {start}")
+    # Also without a checkpoint: a run stopped before its first one starts again from epoch 0.
+    for key in ("val_top1", "train_loss", "lr_at_epoch", "epoch_s"):
+        record["train"][key] = record["train"][key][:start]
+    record["train"]["nan_events"] = state["nan_events"] if state is not None else 0
     run = init_wandb(cfg, record)
 
     for epoch in range(start, epochs):
