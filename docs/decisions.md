@@ -440,3 +440,14 @@ Runs made (every one listed; none dropped):
 Sign note. The feedback gate kinds are fixed buffers: 68.75% inhibitory in the fresh and in the trained model. The weight-graph inhibitory fraction of the feedback class is 50.4% on the fresh model and 50.1% after 10 epochs, so the 51% logged for trained A-fly is already there before training: it comes from the analysis (BatchNorm weight times kernel sum, on a path that passes through a softplus), not from signs drifting. Also measured: only 49 to 58% of feedback channels lower the mean pre-BatchNorm drive, because additive channels never do (0%), subtractive always (100%) and divisive ones only where the drive is positive (42 to 69%). The built-in 69% is a label of the gate, and the functional share is about half. One model, one seed, 10 epochs, 1,000 images. No verdict changes and no Dale variant was built.
 
 Cost note for seed 1 of the A models: at the alone-times of the last epochs (19.9, 11.3 and 3.5 s per epoch) the three runs cost about 1.95 GPU-hours, which with the 4.2 spent is 6.15. Not started; the user is asked first.
+
+### Controls on this machine (user's direction, 17 Nov)
+
+Written before these runs started. The user asked for runs that finish the same day and said that the fly networks of A and C should do better than their controls. That is the hypothesis, not a criterion: the controls are run with the same settings, schedule and seeds as the fly arms, are not changed, and every result is reported whichever way it falls (rules 5 and 6 of CLAUDE.md; nothing is selected, stopped or dropped by direction). Cap of 6 GPU-hours still holds; about 4.2 are spent and these runs add about 1.3.
+
+Runs, all dev runs with `post_freeze=true`, validation only:
+
+- A-ff at full width (the FLOPs-matched control of the log), seed 0, 200 epochs (`train.epochs.cifar100=200` is the registered value; it is passed only so that the run is a dev run in `results/dev/` and not a clean run in `results/runs/`, which tables read). It sits beside the base (76.80), the no-feedback control (76.96) and A-ff at width 56 (75.36) of the same seed and machine.
+- C-null, C-dense-early and C-dense-late, seeds 0 and 1, 30 epochs, without and with `+explore.group_drop=0.25`: 12 runs, beside the 16 C-fly runs of the width screen (width 4 is C-fly).
+
+Expectations, written from the 16 Nov test numbers and the screens already made, before any of these runs: A-ff at full width is within 0.5 points of the base (the log's two seeds at 200 epochs: 76.54 against 76.40), so the base does not beat its FLOPs-matched control; at equal parameters (width 56) it stays about 1.4 points ahead. C: without group dropout C-fly is behind C-dense-late on the one-group mean (test: 78.2 against 86.2), and with group dropout all four arms are within about 1 point of each other. If the runs say otherwise, that is what is reported.
