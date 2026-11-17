@@ -4,6 +4,10 @@ A gate combines a block output `f` with the target pre-activation `u`, channel b
 Magnitudes pass through softplus, so a channel's sign is structural, not learned. Channel kinds:
 0 additive (u + f), 1 subtractive (u - f), 2 divisive (u / (1 + f + beta), with beta a learned
 non-negative floor initialized at 0.5).
+
+Follow-up option (docs/decisions.md, 16 Nov), off in every SPEC arm: a learned non-negative
+strength alpha, one scalar per gate, scales the gate's action: u + alpha * f, u - alpha * f,
+u / (1 + alpha * (f + beta)). At alpha = 1 this is the gate above; at alpha = 0 it returns u.
 """
 
 import math
@@ -36,7 +40,7 @@ def bernoulli_kinds(n: int, divisive: bool, gen: torch.Generator) -> list[int]:
 
 
 class SignGate(nn.Module):
-    def __init__(self, kinds: list[int]):
+    def __init__(self, kinds: list[int], alpha: float | None = None):
         super().__init__()
         # Index lists come from the Python list, so the gate also builds on the meta device.
         self._counts = {"add": kinds.count(ADD), "sub": kinds.count(SUB), "div": kinds.count(DIV)}
@@ -49,15 +53,21 @@ class SignGate(nn.Module):
         if self._counts["div"]:  # softplus(b) starts at BETA_INIT
             init = math.log(math.expm1(BETA_INIT))
             self.b = nn.Parameter(torch.full((self._counts["div"],), init))
+        self.a = None
+        if alpha is not None:  # softplus(a) starts at alpha; 1-d, so no weight decay
+            self.a = nn.Parameter(torch.full((1,), math.log(math.expm1(alpha))))
 
     def counts(self) -> dict[str, int]:
         return dict(self._counts)
 
     def forward(self, u: torch.Tensor, f: torch.Tensor) -> torch.Tensor:
         f = F.softplus(f)
+        alpha = 1.0 if self.a is None else F.softplus(self.a).to(f.dtype)
+        if self.a is not None:
+            f = alpha * f
         out = u + self.sign * f
         if self.b is None:
             return out
         beta = torch.zeros(self.kinds.numel(), device=u.device, dtype=f.dtype)
         beta = beta.index_put((self.div_idx,), F.softplus(self.b).to(f.dtype))
-        return torch.where(self.is_div, u / (1 + f + beta.view(1, -1, 1, 1)), out)
+        return torch.where(self.is_div, u / (1 + f + alpha * beta.view(1, -1, 1, 1)), out)

@@ -104,6 +104,8 @@ class RunCfg:
     wandb: WandbCfg = field(default_factory=WandbCfg)
     matched: dict[str, Any] | None = None
     eurosat: dict[str, Any] | None = None
+    # Training options of exploratory dev runs (`+explore.<key>=...`); empty for every arm.
+    explore: dict[str, Any] = field(default_factory=dict)
 
 
 def compose(arm: str, seed: int = 0, overrides: list[str] | tuple = ()) -> DictConfig:
@@ -139,6 +141,8 @@ def config_hash(cfg: DictConfig | RunCfg) -> str:
     data = asdict(cfg if isinstance(cfg, RunCfg) else to_run_cfg(cfg))
     for key in HASH_EXCLUDE:
         data.pop(key, None)
+    if not data["explore"]:  # absent from every hash taken before the key existed
+        del data["explore"]
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 

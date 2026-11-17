@@ -26,7 +26,9 @@ from flyprior.util.record import RunRecord, now
 from flyprior.util.seed import epoch_rng, seed_everything
 
 
-def finetune(cfg: RunCfg, record: RunRecord, ckpt_dir, device=None) -> RunRecord:
+def finetune(cfg: RunCfg, record: RunRecord, ckpt_dir, device=None, backbone=None) -> RunRecord:
+    """`backbone` (dev fine-tunes only): the trained classifier's checkpoint when it is not
+    `ckpt_dir / "final.pt"`; the fine-tune's own checkpoints always go to `ckpt_dir`."""
     device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
     seg = record.setdefault("segmentation", {"pet_miou": None})
     if seg.get("finished"):
@@ -35,9 +37,9 @@ def finetune(cfg: RunCfg, record: RunRecord, ckpt_dir, device=None) -> RunRecord
     if not record.get("timestamps", {}).get("finished"):
         raise RuntimeError(f"{record['run_id']}: classification training has not finished")
     seed_everything(cfg.seed)
-    backbone = build_model(cfg)
-    backbone.load_state_dict(checkpoint.load(ckpt_dir / "final.pt", "cpu")["model"])
-    model = SegModel(backbone).to(device)
+    net = build_model(cfg)
+    net.load_state_dict(checkpoint.load(backbone or ckpt_dir / "final.pt", "cpu")["model"])
+    model = SegModel(net).to(device)
 
     lr = cfg.train.lr[cfg.dataset] * cfg.seg.lr_scale
     epochs, bs = cfg.seg.epochs, cfg.train.batch_size

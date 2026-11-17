@@ -5,6 +5,14 @@ import torch.nn.functional as F
 from torch import nn
 
 
+def cat_at_first(maps: list[torch.Tensor]) -> torch.Tensor:
+    """Concatenate feature maps along channels after bilinear upsampling to the first one's
+    size: the all-scales segmentation readout (`seg_all`), shared by MultiRes and PlainNet."""
+    size = maps[0].shape[-2:]
+    up = [F.interpolate(m, size=size, mode="bilinear", align_corners=False) for m in maps[1:]]
+    return torch.cat([maps[0], *up], dim=1)
+
+
 class ClassifierHead(nn.Module):
     """Global average pool, dropout 0, linear."""
 

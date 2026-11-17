@@ -139,7 +139,12 @@ def run_entry(path) -> dict:
     rec = json.loads(path.read_text())
     tr = rec.get("train") or {}
     seg = rec.get("segmentation") or {}
+    robust = read_json(RESULTS / "dev_robustness" / f"{rec.get('run_id')}.json") or {}
     return {
+        "dataset": rec.get("dataset"),
+        "overrides": [o for o in rec.get("overrides") or [] if o.startswith("++")],
+        "epochs_done": len(tr.get("val_top1") or []),
+        "robust": {k: v for k, v in robust.items() if isinstance(v, float)},
         "run_id": rec.get("run_id"),
         "arm": rec.get("arm"),
         "seed": rec.get("seed"),

@@ -6,7 +6,7 @@ from flyprior.data.transforms import batches
 
 
 @torch.no_grad()
-def miou(
+def class_iou(
     model,
     x: torch.Tensor,
     masks: torch.Tensor,
@@ -14,7 +14,8 @@ def miou(
     batch_size: int,
     bf16: bool,
     n_classes: int = 3,
-) -> float:
+) -> torch.Tensor:
+    """IoU of every class as a fraction, in class-index order."""
     model.eval()
     conf = torch.zeros(n_classes, n_classes, dtype=torch.int64, device=x.device)
     for idx in batches(len(masks), batch_size, x.device):
@@ -25,4 +26,8 @@ def miou(
         ).view(n_classes, n_classes)
     inter = conf.diag().double()
     union = conf.sum(0).double() + conf.sum(1).double() - inter
-    return 100.0 * (inter / union.clamp(min=1)).mean().item()
+    return inter / union.clamp(min=1)
+
+
+def miou(model, x, masks, pipe, batch_size: int, bf16: bool, n_classes: int = 3) -> float:
+    return 100.0 * class_iou(model, x, masks, pipe, batch_size, bf16, n_classes).mean().item()

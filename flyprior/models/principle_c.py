@@ -32,6 +32,14 @@ def draw_pure(gen: torch.Generator, fly_pure: list[str]) -> list[str]:
     return list(pairs[int(torch.randint(len(pairs), (1,), generator=gen, device="cpu"))])
 
 
+def with_aux(model: nn.Module, feats: list[torch.Tensor]):
+    """Logits; in training with `aux_weight` also the per-tower logits (towers, batch, classes)."""
+    out = model.fc(torch.cat(feats, dim=1))
+    if model.training and model.aux_weight:
+        return out, torch.stack([a(f) for a, f in zip(model.aux, feats)])
+    return out
+
+
 class BandTowers(nn.Module):
     """C-fly and C-null."""
 
@@ -47,6 +55,7 @@ class BandTowers(nn.Module):
         pure: list[str],
         random_pure: bool = False,
         depth: int = 2,
+        aux_weight: float = 0.0,
     ):
         super().__init__()
         assert in_ch == 13
@@ -85,9 +94,14 @@ class BandTowers(nn.Module):
                 )
             )
         self.fc = nn.Linear(5 * w3, num_classes)
+        # Follow-up option (docs/decisions.md, 17 Nov): per-tower classifiers for training only.
+        self.aux_weight = aux_weight
+        if aux_weight:
+            self.aux = nn.ModuleList([nn.Linear(w3, num_classes) for _ in self.rows])
         self.realization = {"gate_matrix": G, "pure_groups": sorted(pure)}
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def features(self, x: torch.Tensor) -> list[torch.Tensor]:
+        """One pooled feature vector per tower, in the order of the gate matrix's rows."""
         s1 = [tower(x[:, idx]) for tower, idx in zip(self.stage1, self.band_idx)]
         h = [blk(torch.cat([s1[j] for j in r], dim=1)) for blk, r in zip(self.stage2, self.rows)]
         h = [t(y) for t, y in zip(self.transition, h)]
@@ -97,7 +111,10 @@ class BandTowers(nn.Module):
             h = [
                 b(torch.cat([t, z], dim=1)) if m else b(t) for b, t, m in zip(blocks, h, self.mixed)
             ]
-        return self.fc(torch.cat([t.mean(dim=(2, 3)) for t in h], dim=1))
+        return [t.mean(dim=(2, 3)) for t in h]
+
+    def forward(self, x: torch.Tensor):
+        return with_aux(self, self.features(x))
 
 
 class LateFusion(nn.Module):
@@ -114,6 +131,7 @@ class LateFusion(nn.Module):
         bands: dict[str, list[int]],
         depth: int = 2,
         width_ratio: float = 2.0,
+        aux_weight: float = 0.0,
     ):
         super().__init__()
         widths = stage_widths(base_width, width_ratio)
@@ -122,10 +140,16 @@ class LateFusion(nn.Module):
             [Pyramid(len(b), widths, blocks_per_stage, depth) for b in self.band_idx]
         )
         self.fc = nn.Linear(5 * widths[2], num_classes)
+        self.aux_weight = aux_weight
+        if aux_weight:
+            self.aux = nn.ModuleList([nn.Linear(widths[2], num_classes) for _ in self.towers])
         self.realization = {}
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        feats = [
+    def features(self, x: torch.Tensor) -> list[torch.Tensor]:
+        """One pooled feature vector per tower, in the order of `GROUP_NAMES`."""
+        return [
             t.features(x[:, idx]).mean(dim=(2, 3)) for t, idx in zip(self.towers, self.band_idx)
         ]
-        return self.fc(torch.cat(feats, dim=1))
+
+    def forward(self, x: torch.Tensor):
+        return with_aux(self, self.features(x))

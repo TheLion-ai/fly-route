@@ -89,8 +89,43 @@ class PrincipleA(nn.Module):
         depth: int = 2,
         width_ratio: float = 2.0,
         kind_split_tol: float = 0.01,
+        cache_ff1: bool = False,
+        step_loss: bool = False,
+        lateral_now: bool = False,
+        fb_after_bn: bool = False,
+        fb_alpha: float | None = None,
+        lat_alpha: float | None = None,
+        carry: bool = False,
+        feedback: bool = True,
+        cache_lat1: bool = False,
     ):
         super().__init__()
+        # Follow-up options (docs/decisions.md, 16 Nov), off in every SPEC arm. `cache_ff1`: the
+        # stage-1 feedforward block sees the same input at every step, so it runs once.
+        # `step_loss`: in training mode return the logits of every step, (steps, batch, classes).
+        # `lateral_now`: the lateral block reads the stage's own feedforward drive of the same
+        # step (ReLU of it) instead of the previous state, so it also runs at the first step.
+        # `fb_after_bn`: the feedback gate acts on the BatchNorm output, where a divisive or
+        # subtractive term is not rescaled away.
+        # Second set (same entry, "Gate strength, state carry"): `fb_alpha`, `lat_alpha`: the
+        # feedback or lateral gates get a learned non-negative strength starting at this value
+        # (gates.py). `carry`: from the second step on the state is kept through an identity,
+        # h_s(t) = ReLU(h_s(t-1) + BN_{s,t}(u_s(t))), and BN_{s,t} starts at zero, so the step
+        # starts as a no-op. It needs `lateral_now`: a lateral block reading h_s(t-1) would add
+        # that state a second time through its own shortcut. `feedback=False`: no feedback
+        # blocks or gates, and the split is renormalized over feedforward and lateral.
+        # `fb_off` (attribute, not a config key) skips the feedback term of a trained model.
+        # `cache_lat1`: with `cache_ff1` and `lateral_now` the stage-1 lateral block reads the
+        # same drive at every step, so it and its gate run once.
+        assert not cache_lat1 or (cache_ff1 and lateral_now)
+        self.cache_lat1 = cache_lat1
+        assert not carry or lateral_now
+        assert gates != "none" or (fb_alpha is None and lat_alpha is None)
+        self.carry, self.feedback, self.fb_off = carry, feedback, False
+        if not feedback:
+            split = [split[0] / (split[0] + split[1]), split[1] / (split[0] + split[1]), 0.0]
+        self.cache_ff1, self.step_loss = cache_ff1, step_loss
+        self.lateral_now, self.fb_after_bn = lateral_now, fb_after_bn
         assert gates in ("fly", "bernoulli", "none"), gates
         perm = None
         if permute_split:
@@ -121,12 +156,14 @@ class PrincipleA(nn.Module):
         else:
             lat_kinds = [bernoulli_kinds(c, False, gen) for c in w]
             fb_kinds = [bernoulli_kinds(c, True, gen) for c in w[:2]]
+        if not feedback:
+            fb_kinds = None
         fb_gate_params = sum(k.count(2) for k in fb_kinds) if fb_kinds else 0
 
         specs = {  # (in, out, stride) per block of each kind
             "ff": [(ff_in[0], w[0], 1), (ff_in[1], w[1], 2), (ff_in[2], w[2], 2)],
             "lat": [(c, c, 1) for c in w],
-            "fb": [(fb_in[0], w[0], 1), (fb_in[1], w[1], 1)],
+            "fb": [(fb_in[0], w[0], 1), (fb_in[1], w[1], 1)] if feedback else [],
         }
         hidden = self._solve_hidden(specs, split, depth, fb_gate_params, kind_split_tol)
 
@@ -143,14 +180,24 @@ class PrincipleA(nn.Module):
         # Lateral and feedback blocks first run at the second timestep.
         self.step_bns = [
             (per_step(self.ff, timesteps), 0),
-            (per_step(self.lat, max(1, timesteps - 1)), 1),
+            (per_step(self.lat, timesteps if lateral_now else max(1, timesteps - 1)), 0)
+            if lateral_now
+            else (per_step(self.lat, max(1, timesteps - 1)), 1),
             (per_step(self.fb, max(1, timesteps - 1)), 1),
         ]
-        self.lat_gate = nn.ModuleList([SignGate(k) for k in lat_kinds]) if lat_kinds else None
-        self.fb_gate = nn.ModuleList([SignGate(k) for k in fb_kinds]) if fb_kinds else None
+        self.lat_gate = (
+            nn.ModuleList([SignGate(k, lat_alpha) for k in lat_kinds]) if lat_kinds else None
+        )
+        self.fb_gate = (
+            nn.ModuleList([SignGate(k, fb_alpha) for k in fb_kinds]) if fb_kinds else None
+        )
         self.bn = nn.ModuleList(
             [nn.ModuleList([nn.BatchNorm2d(c) for _ in range(timesteps)]) for c in w]
         )
+        if carry:
+            for bns in self.bn:
+                for bn in bns[1:]:
+                    nn.init.zeros_(bn.weight)
         self.head = ClassifierHead(w[2], num_classes)
 
         shares = self.kind_split()
@@ -185,7 +232,7 @@ class PrincipleA(nn.Module):
             if max(abs(a - b) for a, b in zip(shares, split)) <= tol / 2:
                 break
             for i in range(3):
-                if i != anchor:
+                if i != anchor and shares[i] > 0:
                     m[i] *= (split[i] / split[anchor]) / (shares[i] / shares[anchor])
         hid, shares = realize(m)
         err = max(abs(a - b) for a, b in zip(shares, split))
@@ -203,9 +250,18 @@ class PrincipleA(nn.Module):
             p[2] += sum(x.numel() for x in self.fb_gate.parameters())
         return [x / sum(p) for x in p]
 
+    def gate_strengths(self) -> dict[str, list[float]]:
+        """Learned gate strengths per gate, lowest stage first; empty without them."""
+        named = {"lat": self.lat_gate or [], "fb": self.fb_gate or []}
+        return {
+            k: [F.softplus(g.a).item() for g in gates]
+            for k, gates in named.items()
+            if any(g.a is not None for g in gates)
+        }
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         x0 = self.stem(x)
-        h = None
+        h, drive1, lat1, logits = None, None, None, []
         for t in range(self.timesteps):
             for bns, first in self.step_bns:
                 for bn in bns:
@@ -215,18 +271,35 @@ class PrincipleA(nn.Module):
                 src = x0 if s == 0 else new[s - 1]
                 if s > 0 and self.fb_ch[s - 1]:
                     src = src[:, : src.shape[1] - self.fb_ch[s - 1]]
-                u = self.ff[s](src)
-                if t > 0:
-                    lat = self.lat[s](h[s])
+                if s == 0 and self.cache_ff1:
+                    drive1 = self.ff[0](src) if drive1 is None else drive1
+                    u = drive1
+                else:
+                    u = self.ff[s](src)
+                if s == 0 and lat1 is not None:
+                    u = lat1
+                elif t > 0 or self.lateral_now:
+                    lat = self.lat[s](F.relu(u) if self.lateral_now else h[s])
                     u = self.lat_gate[s](u, lat) if self.lat_gate else u + lat
-                    if s < 2:
-                        above = h[s + 1]
-                        if self.fb_ch[s + 1]:
-                            above = above[:, above.shape[1] - self.fb_ch[s + 1] :]
-                        fb = F.interpolate(
-                            self.fb[s](above), scale_factor=2, mode="bilinear", align_corners=False
-                        )
+                    if s == 0 and self.cache_lat1:
+                        lat1 = u
+                fb = None
+                if t > 0 and s < 2 and self.feedback and not self.fb_off:
+                    above = h[s + 1]
+                    if self.fb_ch[s + 1]:
+                        above = above[:, above.shape[1] - self.fb_ch[s + 1] :]
+                    fb = F.interpolate(
+                        self.fb[s](above), scale_factor=2, mode="bilinear", align_corners=False
+                    )
+                    if not self.fb_after_bn:
                         u = self.fb_gate[s](u, fb) if self.fb_gate else u + fb
-                new.append(F.relu(self.bn[s][t](u)))
+                u = self.bn[s][t](u)
+                if fb is not None and self.fb_after_bn:
+                    u = self.fb_gate[s](u, fb) if self.fb_gate else u + fb
+                if self.carry and t > 0:
+                    u = h[s] + u
+                new.append(F.relu(u))
             h = new
-        return self.head(h[2])
+            if self.step_loss and self.training:
+                logits.append(self.head(h[2]))
+        return torch.stack(logits) if logits else self.head(h[2])

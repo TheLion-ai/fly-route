@@ -61,6 +61,19 @@ def make_schedule(opt, warmup_steps: int, total_steps: int):
     return torch.optim.lr_scheduler.LambdaLR(opt, factor)
 
 
+def drop_one_group(x: torch.Tensor, p: float, groups: list[list[int]], gen) -> torch.Tensor:
+    """With probability p per image, one uniformly drawn band group is set to zero after
+    normalization (its training mean), the condition of the band-dropout evaluation."""
+    n, dev = x.shape[0], x.device
+    hit = torch.rand(n, generator=gen, device=dev) < p
+    which = torch.randint(0, len(groups), (n,), generator=gen, device=dev)
+    keep = torch.ones(n, x.shape[1], device=dev, dtype=x.dtype)
+    for g, idx in enumerate(groups):
+        rows = (hit & (which == g)).nonzero().squeeze(1)
+        keep[rows[:, None], torch.tensor(idx, device=dev)] = 0
+    return x * keep[:, :, None, None]
+
+
 def budget_entry(cfg: RunCfg, model_seed: int) -> dict:
     m = measure(lambda: build_model(cfg, model_seed), input_shape(cfg))
     target = target_budget(cfg.principle)
@@ -187,6 +200,10 @@ def train(cfg: RunCfg, paths: RunPaths, overrides: list[str], device=None) -> Ru
     opt = make_optimizer(model, lr, cfg)
     sched = make_schedule(opt, cfg.train.warmup_epochs * steps, epochs * steps)
 
+    # Follow-up training option (docs/decisions.md, 17 Nov): probability of a training image
+    # losing one random band group. Absent for every SPEC arm.
+    group_drop = cfg.explore.get("group_drop", 0.0)
+
     start = 0
     state = checkpoint.load(paths.checkpoints / "last.pt", device)
     if state is not None:
@@ -198,6 +215,11 @@ def train(cfg: RunCfg, paths: RunPaths, overrides: list[str], device=None) -> Ru
     # Also without a checkpoint: a run stopped before its first one starts again from epoch 0.
     for key in ("val_top1", "train_loss", "lr_at_epoch", "epoch_s"):
         record["train"][key] = record["train"][key][:start]
+    # Learned gate strengths of the follow-up options (principle_a.py): entry 0 is the
+    # initialization, entry e the value after epoch e. Absent for every SPEC arm.
+    alphas = model.gate_strengths() if hasattr(model, "gate_strengths") else {}
+    if alphas:
+        record["train"]["gate_alpha"] = (record["train"].get("gate_alpha") or [alphas])[: start + 1]
     record["train"]["nan_events"] = state["nan_events"] if state is not None else 0
     run = init_wandb(cfg, record)
 
@@ -208,11 +230,23 @@ def train(cfg: RunCfg, paths: RunPaths, overrides: list[str], device=None) -> Ru
         loss_sum = torch.zeros((), device=device)
         for idx in batches(len(train_split), bs, device, gen, drop_last=True):
             x = pipe.normalize(pipe.augment(train_split.x[idx], gen))
+            if group_drop:
+                x = drop_one_group(x, group_drop, list(cfg.eurosat["groups"].values()), gen)
             with torch.autocast(device.type, torch.bfloat16, enabled=bf16):
                 logits = model(x)
-            loss = F.cross_entropy(
-                logits.float(), train_split.y[idx], label_smoothing=cfg.train.label_smoothing
-            )
+            y = train_split.y[idx]
+            aux = None
+            if isinstance(logits, tuple):  # per-tower training-only classifiers (principle_c.py)
+                logits, aux = logits
+            if logits.dim() == 3:  # (steps, batch, classes): the loss is averaged over steps
+                y, logits = y.repeat(logits.shape[0]), logits.flatten(0, 1)
+            loss = F.cross_entropy(logits.float(), y, label_smoothing=cfg.train.label_smoothing)
+            if aux is not None:  # mean cross-entropy of the towers, weighted
+                loss = loss + model.aux_weight * F.cross_entropy(
+                    aux.flatten(0, 1).float(),
+                    y.repeat(aux.shape[0]),
+                    label_smoothing=cfg.train.label_smoothing,
+                )
             opt.zero_grad(set_to_none=True)
             loss.backward()
             gn = nn.utils.clip_grad_norm_(model.parameters(), cfg.train.grad_clip)
@@ -229,6 +263,8 @@ def train(cfg: RunCfg, paths: RunPaths, overrides: list[str], device=None) -> Ru
         tr["lr_at_epoch"].append(opt.param_groups[0]["lr"])
         tr["epoch_s"].append(time.time() - t0)
         tr["wall_s"] = sum(tr["epoch_s"])
+        if alphas:
+            tr["gate_alpha"].append(model.gate_strengths())
         record.save()
         if run is not None:
             run.log(

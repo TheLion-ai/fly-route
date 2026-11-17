@@ -182,3 +182,205 @@ User's choice: freeze on 10 Nov, two days after the planned 8 Nov, with the cont
 Grids A and C ran as chains of 1 h jobs on `plgrid-now` (the A100 partition started nothing). One run, `C-dense-late-s5`, was stopped six epochs in, before its first checkpoint; the restart trained it from epoch 0 again but kept the six per-epoch entries already in its record, which ended with 106 epochs. Training and the final accuracy were unaffected (the repeated epochs reproduced the same values). Fix: `flyprior/train/loop.py` trims the per-epoch lists to the resume epoch whether or not a checkpoint exists. User's choice: apply it during grid B and repeat `C-dense-late-s5`; its first record and checkpoint are kept in `results/superseded/` on Athena. Runs made after the fix record a later commit; the frozen configs are unchanged.
 
 Tests on synthetic data no longer read the real `configs/frozen.lock` (their shortened configs differ from it by design).
+
+## 2026-11-16
+
+### Exploratory follow-up after the grids: mechanisms instead of budgets
+
+All 88 runs are finished and the A and C test evaluations have run. On clean accuracy no fly arm beats all of its controls (A-fly 74.0 against A-ff 76.3 at matched FLOPs; B-fly ties B-null on validation; the C arms sit at 99.1). These results stand as they are and are reported under the locked table; nothing below changes an arm, a control or a verdict.
+
+User's request: look for an implementation of the fly's organization that does give a benefit, verify it in pilots, then run it in full. This is exploratory work after the freeze and after the test results of A and C were seen, and the paper must label it that way. Rules for it:
+
+- Pilot runs are dev runs with `post_freeze=true` (`results/dev/`, never in tables), launched from lists in `results/pilot/` by `scripts/slurm/pilot.sh`. Designs are chosen on the validation split only, with `scripts/dev_robustness.py` (five synthetic corruptions of the validation images written after the CIFAR-100-C recipes). No pilot touches a test set or CIFAR-100-C.
+- Every pilot variant that is run is listed here with its result, including the ones that are dropped.
+- A design that survives the pilots is run as new arms with seeds 0 to 7 and its own controls, with its prediction and thresholds written in this file before the first full run starts. Its test evaluation goes once through `scripts/evaluate_final.py`. These arms carry `post_freeze: true` and are reported in a separate section, not in the pre-registered tables.
+
+First design, pilot 1 (`results/pilot/p1.txt`): a fixed, parameter-free front end on the A-ff backbone that copies the fly's peripheral processing as operations (`flyprior/models/frontend.py`): local luminance adaptation, divisive contrast normalization, an ON/OFF split, and a separate low-pass luminance channel. Reason: v1 imposed summary statistics of the wiring as budgets, and its nulls keep the same mechanisms, so they tie; the fly arms of A are also 2.5 to 4.4 points worse than A-ff on the fog, brightness and contrast corruptions, the ones gain control should fix. Variants on seeds 0 and 1: `fly`, `fly-nolum` (no luminance channel), `fly` with semi-saturation 0.1 instead of 0.03, and `random` (the null: as many fixed channels from random 5x5 filters and a ReLU). The front end adds 0.1% parameters and 0.8% FLOPs to A-ff, so A-ff itself is the matched no-front-end control.
+
+### Follow-up scope narrowed to principles A, B and C (user's direction, 16 Nov)
+
+The user's direction: keep the three principles, relax fidelity to the connectome's numbers, and change their implementation so that they help training. The front-end pilots (`results/pilot/p1.txt`, `p2.txt`) are outside this scope; pilot 1 was stopped near epoch 23 of 200 with no result read (its dev records and checkpoints stay on Athena and can resume), pilot 2 never started. The modules written for them (`flyprior/models/frontend.py`, and `OnOff` and `MushroomHead` in `flymods.py`) are unused by any arm.
+
+### Principle A, second implementation (`flyprior/models/principle_a2.py`)
+
+Costs found in the first implementation: the stage-1 feedforward block is recomputed at every step on an identical input (about 16% of the unrolled FLOPs, estimated from the block's size); lateral and feedback paths are full ConvBlocks holding 55% of the parameters, so at A-ff's FLOPs the net has base width 48 against 72; the divisive gate sits before a BatchNorm that rescales it; the loss is on the last step only; a quarter of the channels of stages 2 and 3 do not feed forward. Also known from the literature search (`reports/Fly visual priors that pay off.md`): at matched FLOPs recurrent and feedforward nets tie or the feedforward net is slightly ahead, so a tie on clean accuracy is the realistic ceiling, and the gains are at matched parameters and in per-step (anytime) prediction.
+
+A2 keeps the three connection kinds and inhibitory feedback and drops the 45/43/12 parameter budget and the sign masks: stage-1 feedforward computed once; lateral as depthwise 3x3 plus 1x1; feedback as a 1x1 convolution from the stage above that divides the state below after BatchNorm (gain in (0, 1]); lateral and feedback start with no effect; loss averaged over steps (the training loop accepts logits of shape (steps, batch, classes)); no disjoint populations. FLOPs-matched to A-ff within 2%: base width 68 at 3 steps (1.56 M parameters), 82 at 2 steps (2.26 M).
+
+Pilot A (`results/pilot/pA.txt`, seeds 0 and 1, validation only): A2 at 3 steps and at 2 steps; A2 without lateral and feedback (weight-tied recurrence only, width 72); A2 with the loss on the last step only (seed 0); A-ff at base width 46 (the feedforward net at A-fly's parameter count, a comparison v1 did not have); A-ff with `GlobalInhibition` in every block and with `LateralNorm` after every stage (inhibition without unrolling in time).
+
+### Principle C, second implementation (`flyprior/models/principle_c2.py`)
+
+User's idea and choice (16 Nov): C-fly separates channels only at the sensor, while the fly also has channels that branch off one sensor's signal after the first synapse. Hoeller's eight input channels (`SEED_INSTANCES` in `flyprior/connectome/crosscheck.py`) are five sensors (R7, R8, R7d, R8d, HB eyelet) and three such branches (L1, L2, L3, which share the R1 to R6 photoreceptors as their source; that source is general fly anatomy, not a number from the paper). Of the three routes the paper reports as largely unmixed, one is a sensor (R7d, polarization) and two are branches (L3 luminance, L2 contrast). The user chose the version that follows the paper, one split after the first stage, over a version that splits off channels at every depth, which the paper did not measure.
+
+C2 keeps C-fly's stage 1 (one channel-pure tower per band group), its pair mixing of red_edge, nir and swir, and its stage-3 bottleneck. Of C-fly's two pure groups, coastal_atmos stays a whole pure tower (the sensor route). The visible group's stage-1 output is split by channel into three branches: two run alone to the head (the L2 and L3 routes) and the third enters each of the three mixed towers (the L1 route). Six towers instead of five. Mapping visible to luminance is our choice; the paper does not pick it. Matched to C-fly with base width 20 and width ratio 1.9 (C-fly has 2.0): parameters -1.3%, FLOPs +0.3%.
+
+Pilot C (`results/pilot/pC.txt`, seeds 0 and 1, validation only): C2 with visible branching; C2 with the roles swapped (coastal_atmos branches, visible stays whole), the control for which group branches. Both are compared with the finished C-fly, C-null, C-dense-early and C-dense-late runs of seeds 0 and 1 on band dropout computed on the validation images (`scripts/dev_robustness.py`, extended to EuroSAT). Clean accuracy cannot separate the designs (every C arm is at 99.1 to 99.2). Expectation written before any run: no gain over C-fly is predicted. C2 lets a third of the visible tower into the mixed towers, and dropping visible is already C-fly's worst case (54% on seed 0), so C2 may lose there; the swap moves that leak to coastal_atmos, the group whose loss costs nothing, so it may do better than C2 itself.
+
+### Pilot A result: A2 is worse than the first implementation
+
+Validation top-1 after 200 epochs, seeds 0 and 1: A2 at 3 steps 71.74 and 72.04; A2 at 2 steps 73.14 and 72.62; against A-fly 74.78 and 74.72 and A-ff 76.48 and 76.60. Replacing the lateral and feedback ConvBlocks by cheap paths lost about 2.9 points, so A2 is dropped (the ablations of that pilot were still running on Athena when this was written). Kept from it: computing the stage-1 feedforward block once gives bit-identical outputs (checked in train and eval mode) and frees enough FLOPs for base width 52 instead of 48.
+
+### Small screens before any multi-seed run; RunPod (user's direction, 16 Nov)
+
+User's direction: before a multi-seed validation, run small tests of whether the configurations of A, B and C are good, for A in particular other wirings at the same 45/43/12 split. Screens are single-seed (seed 0), short-schedule dev runs (CIFAR-100: 60 epochs), one change at a time against A-fly, with A-fly and A-ff at the same schedule as references; FLOPs stay within 2% of A-ff by rematching the base width. They rank variants only; nothing is claimed from them.
+
+- Wave 1 (`results/pilot/sA.txt`): stage-1 feedforward computed once (`cache_ff1`, width 52); no sign gates; no disjoint populations (`rho=0`); loss at every step (`step_loss`); 2 and 4 steps.
+- Wave 2 (`results/pilot/sA2.txt`): `lateral_now` (the lateral block reads the stage's feedforward drive of the same step, so lateral processing adds depth inside a step and also runs at the first step); `fb_after_bn` (the feedback gate acts after BatchNorm); their combination; `lateral_now` without gates, at 2 steps, and without disjoint populations.
+
+All four options are off by default in `PrincipleA`; the default model's outputs are unchanged against the committed code (checked with shared weights), and the frozen hashes are unchanged.
+
+Compute: the user's RunPod account, three RTX 4090 pods in the secure cloud at 0.89 USD per hour each (no community-cloud 4090 and no fourth card were available), spending cap 60 USD. Same driver (595.91) and torch build as Athena. The decoded dataset caches and split files are copied from Athena, so the splits are identical. wandb is offline on the pods. Records carry the device name; wall-clock numbers from the pods are not comparable with Athena's.
+
+### Screen results for A, B and C (16 Nov, validation only, single seed unless stated)
+
+A, seed 0, 60 epochs, all at the 45/43/12 split and within 2% of A-ff's FLOPs: A-ff 75.14; A-fly unchanged 72.74; `step_loss` 73.40; `cache_ff1` (width 52) 73.54, with `fb_after_bn` 73.34; no gates 73.82; `rho=0` (width 47) 74.22; `cache_ff1` at 4 steps (width 44) 74.42 and at 2 steps (width 66) 74.54; `cache_ff1` + `lateral_now` (width 48) 74.58, with `fb_after_bn` 74.60, with `rho=0` 74.54, without gates 74.82, at 4 steps (width 42) 74.02; `cache_ff1` + `lateral_now` at 2 steps (width 58, 2.11 M parameters) 75.08, with `step_loss` 74.84, without gates 75.38, with `rho=0` (width 56) 76.14. `fb_after_bn` and `step_loss` are dropped.
+
+Full schedule (200 epochs) of `cache_ff1` + `lateral_now` at 2 steps, width 58: seed 0 75.80, against A-fly 74.78 and A-ff 76.48 on the same seed. Wave 4 (`results/pilot/sA4.txt`): the same with `rho=0`, width 56, at 200 epochs on seeds 0 and 1.
+
+Remaining ablations of pilot A (200 epochs, seeds 0 and 1): A2 without lateral and feedback 71.74 and 72.22; A2 with last-step loss 72.90 (seed 0); A-ff at width 46 (A-fly's parameter count) 73.98 and 73.26; A-ff with `GlobalInhibition` 75.16 and 75.50; A-ff with `LateralNorm` 75.32 and 75.30. Both inhibition modules lower A-ff and are dropped.
+
+B (`results/pilot/sB.txt`), seed 0, 15 epochs on Tiny-ImageNet, FLOPs within 2% of B-fly: B-null 52.77; B-fly 51.88; exchange between neighbouring groups only (`neighbours`, width 13) 52.42; more blocks in the coarse groups (`group_blocks=[1,1,2,3]`, width 10, 1.62 M parameters) 52.55; both with `[1,2,3,4]` (width 9) 48.98. No variant separates from B-null at this schedule.
+
+C2 on the pod (100 epochs, seeds 0 and 1, band dropout on validation images): visible branching: clean 99.11 and 99.19, one group dropped 72.94 and 68.67, two groups 48.17 and 44.44; coastal_atmos branching: clean 99.00 and 99.30, one group 78.08 and 75.24, two groups 51.66 and 47.91. As expected, branching the visible group costs robustness; validation baselines of the four C arms are not computed yet.
+
+### Principle A: gate strength, state carry, no-feedback control (user's direction, 16 Nov)
+
+User's direction: find out which mechanism of the 2-step A variant helps at A-ff's FLOPs, one change at a time, on validation only. Written before any of these runs started. The rules of the follow-up above hold (dev runs with `post_freeze=true`, every run listed here, shared training settings, FLOPs within 2% of A-ff with parameters reported next to them and not claimed as matched).
+
+Reference configuration ("base"): `cache_ff1`, `lateral_now`, 2 steps, `rho=0`, fly gates, base width 56 (wave 4). Its 200-epoch runs on seeds 0 and 1 were still training when this was written; the 60-epoch lead over A-ff (76.14 against 75.14, seed 0) is one seed at a short schedule and is not taken as confirmed.
+
+New options in `PrincipleA`, all off by default. With them off the model's outputs are bit-identical to the code before the change (checked with shared weights in train and eval mode for A-fly, the base, A-null and A-free), and the state dict has no new keys.
+
+1. Learned gate strength (`fb_alpha`, `lat_alpha`; `flyprior/models/gates.py`). One non-negative scalar per gate, shared by its channels, alpha = softplus(a): additive u + alpha * softplus(f), subtractive u - alpha * softplus(f), divisive u / (1 + alpha * (softplus(f) + beta)). Masks, inhibitory shares, full ConvBlocks and the gate's place before BatchNorm are unchanged. At alpha = 1 it is the old gate, at alpha = 0 the gate passes u through. The scalar is 1-d, so it gets no weight decay (like the divisive floor) and is not pulled either way by the optimizer's decay. Initial value, chosen once before the screens and not swept: 0.1. The base has 2 feedback gates and 3 lateral gates, so the two variants add 2 and 5 parameters and no FLOPs. The run record keeps the strengths at initialization and after every epoch (`train.gate_alpha`).
+
+2. State carry (`carry`). The base recomputes every state at step 2 and the step-1 state of a stage reaches step 2 only as feedback into the stage below. With `carry`, for stage s:
+
+```
+d_s(t)  = FF_s(h_{s-1}(t))                       h_0 = stem(x); d_1 is computed once
+v_s(t)  = LatGate_s(d_s(t), Lat_s(ReLU(d_s(t))))
+u_s(1)  = v_s(1)
+u_s(t)  = FbGate_s(v_s(t), up(FB_s(h_{s+1}(t-1))))        t >= 2, s < 3; u_3(t) = v_3(t)
+h_s(1)  = ReLU(BN_{s,1}(u_s(1)))
+h_s(t)  = ReLU(h_s(t-1) + BN_{s,t}(u_s(t)))               t >= 2
+```
+
+The base representation is h_s(t-1), passed by an identity; the correction is BN_{s,t}(u_s(t)), the same computation the base uses for the whole state, so FLOPs, parameters and width are those of the base and the carry is the only change. FF, lateral and feedback weights are shared across steps; the state BatchNorms are separate per step and the BatchNorms inside the blocks keep per-step statistics, as before. The weight of BN_{s,t} for t >= 2 starts at zero, so the model starts as its own first step and h_s(t) = h_s(t-1) exactly while the correction is zero (h is non-negative, so the ReLU does not change it). The feedback gate keeps its masks. No ConvBlock shortcut adds h_s(t-1) a second time: the feedforward block reads the stage below, the lateral block reads the current drive (`carry` requires `lateral_now`; a lateral block reading h_s(t-1) would add it again through its identity shortcut), and the feedback block reads the stage above. Consequence seen in the tests: with every correction at zero only stage 3's correction has a gradient, so the corrections open from the top stage down.
+
+3. No-feedback control (`feedback=false`): no feedback blocks or gates, the split renormalized over feedforward and lateral (45:43), everything else the same, base width rematched to A-ff's FLOPs. For the carry variant the control keeps 2 steps (width 58, 1.99 M parameters, FLOPs +0.8%). For the base and the gate-strength variants a 2-step model without feedback computes stages 2 and 3 of step 1 for nothing (nothing but feedback reads them), so their control is the 1-step model at width 77 (FLOPs -0.8%): the same blocks and lateral gates as a feedforward net. Separately, `scripts/dev_gates.py` skips the feedback term in a trained model (`fb_off`) and reports validation top-1; that shows whether the trained weights use the path and is not a control for the architecture.
+
+Order: (1) read the 200-epoch base runs and fix the base; (2) 60-epoch screens on seed 0 (`results/pilot/sA5.txt`): strength on feedback only, strength on feedback and lateral, carry, and the two no-feedback controls, against the existing 60-epoch A-ff (75.14) and base (76.14) of the same seed and schedule; (3) the best variants and their no-feedback control at 200 epochs on seeds 0 and 1; strength and carry are combined only if each helps alone. Seeds 0 and 1 are selection seeds.
+
+Noted while writing the equations, not changed: in the base, the stage-1 lateral block at step 2 reads the same cached drive as at step 1, so in training mode it recomputes the same output.
+
+### Principle B, second implementation: options of `MultiRes` and screen B2 (user's direction, 16 Nov)
+
+Written before any of these runs started. The pre-registered B result stands unchanged (validation top-1 57.09 ± 0.59 for B-fly against 57.09 ± 0.23 for B-null, Pet validation mIoU 59.53 against 59.23, 8 seeds). The rules of the follow-up above hold: dev runs with `post_freeze=true`, validation only, every run listed here.
+
+Goal: an implementation of the same principle (unit count falls with resolution; high resolution is present at every depth) that uses its budget better. What the analysis of the current B-fly showed (`results/summary/traces/B-fly.json`, base width 12): the exchange between groups takes 33% of the FLOPs and 37% of the parameters, about 31 points of the FLOPs in the paths to lower resolutions (chains of stride-2 3x3 convolutions); the segmentation head reads only the full-resolution group (12 channels) while the classifier reads all four; all four groups exist from the input, which is the worse variant in HRNet's ablation; an epoch takes 93 s against 11 s for B-null on an RTX 4090.
+
+The first screen of B (`results/pilot/sB.txt`, results above) was too weak to decide anything: one seed and 15 epochs gave differences of 0.5 to 0.9 points where the seed-to-seed sd of the full runs is 0.59, and the `group_blocks=[1,1,2,3]` variant had 35% more parameters than B-fly.
+
+Options, all off by default (`flyprior/models/principle_b.py`, `backbone.py`). With them off, the state-dict keys, the initial weights and the outputs of B-fly, B-null and B-shuffle (classifier and segmentation model, train and eval mode) are bit-identical to the code before the change, and the three config hashes equal those in `results/runs/`.
+
+1. `pool_down` (`Exchange`): a path from group i to a lower-resolution group j is average pooling by 2^(j-i), a 1x1 convolution and BatchNorm, no ReLU, instead of the chain of stride-2 3x3 convolutions. Paths to a higher resolution are unchanged. Reason: a wide-field neuron sums the inputs of many columns. Used together with `neighbours`.
+2. `gradual` (`MultiRes`): stage 1 holds the 64 and 32 groups, stage 2 adds 16, stage 3 adds 8; the full-resolution group is in every stage. A new group is made by the existing stride-2 convolution (`self.down`) from the lowest group after the last exchange of the stage. A stage's exchange covers the groups it holds; the final exchange and the heads see all four. `unit_counts()` returns only the (stage, group) pairs that exist. Reason: the fly's lamina is purely columnar, wide-field types come in with depth, and receptive-field size correlates with layer at r = 0.30, not zero.
+3. `width_ratio` (`MultiRes`): channels C, rC, r^2 C, r^3 C from full to lowest resolution, rounded as in the plain backbone (`stage_widths`); r = 2 is the default and gives the identical model. For r = 1.5, 2.5 and 3 the unit count still falls with resolution (it does for any r < 4). Not used in B-shuffle.
+4. `seg_all`: the segmentation head reads all scales. In `MultiRes` the four groups, in the plain backbone (B-null) the outputs of its four stages, in both upsampled bilinearly to full resolution and concatenated (`cat_at_first` in `heads.py`); `SegHead` is unchanged. Both sides get the same readout rule, otherwise the control would change in one arm's favour. Noted before any run (my reading, not the user's): without the option B-null's head reads its 8x8 last stage and B-fly's the 64x64 group, so the option gives B-null a full-resolution map for the first time and may help it more than B-fly.
+
+Validation measurements (`scripts/dev_robustness.py`, never a test set): for a Tiny-ImageNet record, top-1 on the validation images downsampled 2x and upsampled back (`downsample_2x` from `flyprior/eval/robustness.py`); for a finished Pet fine-tune, IoU of each trimap class on the Pet validation split (`class_iou` in `flyprior/eval/segmentation.py`; `miou` returns what it did), so the border class is visible.
+
+Budget: FLOPs within 2% of B-fly's 408,230,208 and parameters within 3% of its 1,198,724, counted with `flyprior/budget/count.py`. `base_width` alone cannot do it (one integer step moves FLOPs by 6 to 13%), so `group_blocks` was searched with it (1 to 4 blocks per group, then up to 6 where nothing fit; `blocks_per_stage` 1 and 2); a block costs the same FLOPs in every group and 1:4:16:64 in parameters. Among the fits, the one with the fewest blocks was taken, then the smaller worst delta. `blocks_per_stage` is 1 everywhere.
+
+| Variant | base_width | group_blocks | Params | Δ params | FLOPs | Δ FLOPs |
+|---|---|---|---|---|---|---|
+| B-fly (reference) | 12 | [1,1,1,1] | 1,198,724 | 0 | 408,230,208 | 0 |
+| B-null (reference) | 26, ratio 2.15 | plain | 1,214,822 | +1.34% | 410,228,000 | +0.49% |
+| `pool_down` + `neighbours` | 11 | [2,1,2,2] | 1,210,409 | +0.97% | 402,461,136 | -1.41% |
+| `gradual` | 12 | [1,1,2,4] | 1,209,284 | +0.88% | 406,608,192 | -0.40% |
+| `pool_down` + `neighbours` + `gradual` | 12 | [1,2,2,5] | 1,188,980 | -0.81% | 411,474,240 | +0.79% |
+| the same, `width_ratio` 1.5 | 17 | [1,1,5,6] | 759,605 | -36.63% | 412,647,216 | +1.08% |
+| the same, `width_ratio` 2.5 | 12 | [1,1,1,1] | 1,192,796 | -0.49% | 407,725,600 | -0.12% |
+| the same, `width_ratio` 3 | 7 | [2,2,2,1] | 1,218,491 | +1.65% | 400,638,960 | -1.86% |
+
+Ratio 1.5 is not parameter-matched and cannot be with these knobs: narrow coarse groups hold few parameters, and the best fit found is 36.6% below B-fly even with 11 blocks in the two coarsest groups. The tolerance is not widened; the variant is run as FLOPs-matched only and labelled so. A limit of the matching that applies to every row: the variants differ in `group_blocks` as well as in the option under test, and extra blocks in the coarse groups were themselves a variant of the first screen (+0.67 over B-fly, one seed), so a difference between rows is not attributable to the option alone.
+
+Screen B2 (`results/pilot/sB2.txt`, seeds 0 and 1, 30 epochs on Tiny-ImageNet): B-fly and B-null at the same schedule as references; `pool_down` + `neighbours`; `gradual`; `pool_down` + `neighbours` + `gradual`. Screen B3 (`results/pilot/sB3.txt`, same seeds and schedule, started only after the results of B2): `width_ratio` 1.5, 2.5 and 3 on the last of these. `seg_all` needs no new classification run (`results/pilot/sB2_seg.txt`): Pet fine-tunes from the finished B-fly and B-null classifiers of seeds 0 and 1 with the option on, against the `segmentation.val_miou` already in those run records. For that, `scripts/seg_finetune.py` takes overrides after `--run`: it then reads the run's classifier, writes a new record `results/dev/<arm>-s<seed>-seg-<hash>.json` and its own checkpoint directory, and writes nothing into `results/runs/` or the run's checkpoint directory (tested).
+
+Expectation, written before any run: on classification the literature predicts a tie with B-null or a small gain; a larger effect, if there is one, is expected in Pet mIoU and in the 2x-downsample test. Two seeds at 30 epochs still cannot resolve differences below about one point.
+
+### Principle A: stage-1 lateral block computed once (user's direction, 16 Nov)
+
+User's direction: test the observation above. Option `cache_lat1` (off by default, needs `cache_ff1` and `lateral_now`): the stage-1 lateral block and its gate run once and the result is reused at step 2. Outputs are bit-identical to the base with the same weights in train and eval mode (test), since the block's per-step statistics see the same batches. It saves 8.2% of the base's FLOPs, which the base width takes up: 59 instead of 56 (2.34 M parameters, FLOPs +0.5% against A-ff; the base sits at -1.4%, so the two differ by 1.9% in FLOPs inside the 2% band). Written before the runs: the gain in width is 5%, so the expected gain is a few tenths of a point at most, the size of the seed-to-seed spread; three more channels may well not show. Runs (`results/pilot/sA7.txt`): 60 epochs on seed 0 against the base's 76.14, and 200 epochs on seeds 0 and 1 against the base's 76.42 and 76.38 and A-ff's 76.48 and 76.60.
+
+## 2026-11-17
+
+### Principle C, third round: options of `BranchTowers` (user's direction, 17 Nov)
+
+Written before any of these runs started. The pre-registered C result and the C2 pilot stand unchanged. The rules of the follow-up of 16 Nov hold: dev runs with `post_freeze=true`, validation split only, every run listed here, including the ones that are dropped. No test set is read; the `test` fields of the C run records are not used in any comparison below, because test and validation numbers are not comparable.
+
+Goal: better robustness at comparable clean accuracy (or the reverse) while keeping one channel-pure tower per group, one branching after stage 1 and selective mixing. Base of every change: C2 with the visible group branching. Controls: C2 with coastal_atmos branching (which group branches), C-fly, C-null, C-dense-early and above all C-dense-late (separation alone, no mixing).
+
+Reference numbers on one protocol. `scripts/dev_c.py` evaluates every finished C record on the validation images (2,700): the eight seeds of the four arms and the four C2 runs get clean top-1, each of the five single-group dropouts, their mean and worst case, the ten pairs, and the brightness and contrast protocol below.
+
+Options (`flyprior/models/principle_c2.py`), all off by default. With them off, the state-dict keys, the initial weights and the outputs of C-fly, C-null, C-dense-late and both C2 variants are bit-identical to the code before the change (train and eval mode, seeds 0 and 3), and every config hash in `results/runs/` and `results/dev/C-*` is reproduced.
+
+- A, selective shared branch. `mix_into` lists the mixed towers that read the shared visible branch (0: red_edge+nir, 1: red_edge+swir, 2: nir+swir; default all three). The set compared is every single tower, every pair and the empty set (seven masks); the empty set is the limit in which visible only has private routes. `mix_gain` is the separate ablation: one learned strength softplus(a) per allowed connection, starting at 1. Noted before the run: a scalar on a conv input is a reparametrization of that conv's weights, so its value says little by itself; the intervention is `cut = {"mix"}` (the shared branch zeroed at test time). Hypothesis: fewer towers depending on visible, smaller loss when visible is dropped.
+- B, functional branches. `branch_ops` puts one fixed, parameter-free operator at the entry of each branch: `lowpass` (5x5 local mean, keeps level and low frequencies), `contrast` (deviation from the 5x5 local mean divided by the local mean absolute deviation plus 0.1; removes local level and local gain), `identity` for the shared branch. What forces the specialization is the operator alone: the low-pass branch cannot carry fine detail past its entry, the contrast branch cannot carry level or gain. The control with the same budget and number of branches and no differentiation is the base itself (identity on every branch; the operators have no parameters and no counted FLOPs); two more controls give both private branches the same operator (`contrast, contrast` and `lowpass, lowpass`). These are computational analogies on a static image, not models of L1, L2 and L3. Hypothesis: better accuracy under gain and contrast changes; visible dropout is a separate question.
+- C, reception of the bottleneck message, one change at a time at the unchanged width of 4: `recv_gate` (per mixed tower and block, sigmoid of a linear map of the tower's own pooled state, one gate per message channel, starting at 0.88 for every input); `msg_norm` (BatchNorm on the summed message); `msg_decay` (the old message is multiplied by a fixed 0.5, or by a learned sigmoid starting at 0.88, before the new one is added). Found while writing: every C arm has one block per stage, so the message is formed once and "accumulation" does not exist in the matched models. Decay is therefore tested on its own base with two stage-3 blocks (`stage3_blocks=2`, base width 21, width ratio 1.65), which is a different architecture and gets its own no-decay run.
+- D, training-only tower classifiers. `aux_weight` w adds a linear classifier on each tower's pooled features; the loss is CE(main) + w * mean over towers of CE(tower), w from {0.1, 0.3, 1.0}; the heads are dropped at inference (4,380 parameters for C2, reported apart from the inference budget). Available for C-fly, C-null and C-dense-late too, so that a gain from the training method can be told from a gain of the architecture. Nothing equalizes the towers' accuracies or sizes.
+- E, band-group dropout in training, a separate experiment (`+explore.group_drop=0.25`: each training image loses one uniformly drawn group with probability 0.25, the condition of the evaluation). It is a training change that any arm can use, so C-fly and C-dense-late get it in the same screen. `explore` is a new config key for training options of dev runs; it is left out of the config hash while empty.
+
+Budgets (C-fly: 1,236,710 parameters, 1,132,142,400 FLOPs; `flyprior/budget/count.py`): C2 base -1.29% / +0.35%; one tower reading the shared branch -1.72% / -0.62%; two towers -1.50% / -0.14%; none -1.94% / -1.10%; `mix_gain`, `branch_ops`, `msg_norm` as the base; `recv_gate` -1.22% / +0.35%; two stage-3 blocks +0.08% / +1.02%. All within the 3% tolerance on both.
+
+Brightness and contrast protocol (fixed now, the same for every model, `scripts/dev_c.py`): on band intensities with the normalization undone, all 13 bands at once, gain g in {0.6, 0.8, 1.25, 1.6} and contrast c in {0.4, 0.7, 1.4} about each image's per-band spatial mean; reported per condition, as the mean of the seven and as the worst.
+
+Diagnostics (same script): linear probe on each tower's frozen pooled features (trained on the train split, read on validation); accuracy when one tower's features are replaced by their training mean, on clean images and with visible dropped; accuracy with the shared branch zeroed, with the message zeroed and with the reception gates forced open; learned strengths; RMS of the message against the towers' states; and each tower's effective number of input groups, exp of the entropy of the input-gradient mass per group. The last is the function-level counterpart of the barcode entropy of SPEC 11.3; the weight-graph pipeline does not know the new modules and is not extended. A gate value is not read as importance without its intervention.
+
+Stages and selection rule:
+
+1. Screen (`results/pilot/sC3.txt`): 28 configurations, 30 of 100 epochs, the four arms and the base at the same schedule. Seeds 0 and 1 instead of one seed, because the C2 pilot showed that visible dropout differs by 18 points between two seeds of one model (54.2 and 36.6); one seed cannot rank anything here.
+2. A variant goes to the full schedule if, as the mean of the two seeds against the base at the same schedule, clean top-1 is no more than 0.3 points lower and one of these holds: single-group mean +2 points, worst single group +3 points, or (B only) brightness and contrast mean +1 point. At most six go on, ordered by single-group mean. Training methods (D, E) that go on take their controls with them.
+3. Full schedule, seeds 0 and 1, same criteria against the existing 100-epoch C2 runs. Mechanisms that pass alone are then combined, with the ablation of each part.
+4. Confirmation: the best variant on seeds 0 to 7 against C2 (seeds 2 to 7 are trained for it), C-fly, C-null, C-dense-early and C-dense-late (existing runs, re-evaluated on validation), with paired differences per seed and bootstrap intervals; seeds 0 and 1 are selection seeds and the result is also given for seeds 2 to 7 alone. Success means better robustness at clean accuracy within 0.3 points, or better clean accuracy without a loss of robustness, against C2, C-fly and C-dense-late. No claim from the screen or from two seeds.
+
+Expectation written before any run: E is the likeliest to move band dropout, and it should move C-dense-late at least as much, since each of its towers can stand alone; A's empty mask should help visible dropout and cost on other groups; B is unlikely to matter for dropout.
+
+Compute: one more RTX 4090 pod (`flyprior-c`, 0.89 USD per hour) created on the user's instruction of 17 Nov; account balance 48.33 USD shared with four pods of the other follow-ups (3.59 USD per hour before this pod). A C run takes about 12 minutes alone on a 4090; several share the GPU. Own cap for this round: 12 USD, about 13 pod-hours. EuroSAT cache, split and band statistics are copied from pod 1, the C checkpoints from Athena.
+
+Run log of the screen (17 Nov UTC): eight and then six runs in parallel ran out of GPU memory (each process holds about 5.5 GB with the dataset on the GPU), so the screen runs three at a time. `flyprior-c` restarted at about 00:10 UTC with 16 of 56 runs finished and stood idle for about an hour; interrupted runs resumed from their last checkpoint. At 01:30 UTC, on the user's instruction, the unfinished part was split: lines 1 to 34 stay on `flyprior-c` (`results/pilot/sC3a.txt`), lines 35 to 56 run on `flyprior-1` (`results/pilot/sC3b.txt`), which was idle. Both are RTX 4090; the split puts the C2 base and options A and B on one pod and options C and D, the two-block base and the group-dropout runs on the other, so differences between those sets carry machine-to-machine variation as well as seed variation.
+
+### Principle A: feedforward reference at the base's parameter count (user's question, 16 Nov)
+
+The base is compared with A-ff at equal FLOPs, where A-ff has 3.54 M parameters against 2.11 M. For the other side of the trade, A-ff at base width 56 (2.15 M parameters, +1.9% against the base; 0.645 G FLOPs, 61% of A-ff's) is trained for 200 epochs on seeds 0 and 1 (`results/pilot/sA8.txt`). It is a dev run of the plain net at another width, not a new arm and not a change of the A-ff control. Both comparisons are reported side by side; neither matches both budgets.
+
+### Results of waves 4 to 8 for Principle A (16 to 17 Nov, validation only, dev runs)
+
+All runs are on RunPod RTX 4090 pods, CIFAR-100, shared training settings, `post_freeze=true`. FLOPs are relative to A-ff (1.066 G); parameters are reported and not matched. Seeds 0 and 1 are selection seeds. No test set and no CIFAR-100-C was read.
+
+200 epochs, seeds 0 / 1 (mean):
+
+| Variant | Params | FLOPs | Validation top-1 |
+|---|---|---|---|
+| A-ff (grid runs) | 3.54 M | 0 | 76.48 / 76.60 (76.54) |
+| base: `cache_ff1`, `lateral_now`, 2 steps, `rho=0`, width 56 | 2.11 M | -1.4% | 76.42 / 76.38 (76.40) |
+| no-feedback control, 1 step, width 77 | 3.49 M | -0.8% | 76.48 / 76.68 (76.58) |
+| base + learned feedback strength | 2.11 M | -1.4% | 75.72 / 76.46 (76.09) |
+| base + `cache_lat1`, width 59 | 2.34 M | +0.5% | 76.20 / 75.96 (76.08) |
+| A-ff at width 56 (the base's parameter count) | 2.15 M | -39.4% | 75.04 / 74.66 (74.85) |
+| earlier: `cache_ff1`, `lateral_now`, 2 steps, `rho=0.25`, width 58 | 2.11 M | +0.5% | 75.80 / 76.06 (75.93) |
+
+60 epochs, seed 0: A-ff 75.14; base 76.14; learned feedback strength 75.58; learned feedback and lateral strength 75.32; carry 74.28; carry without feedback (width 58, 1.99 M, +0.8%) 74.38; no-feedback 1-step control (width 77) 75.46; `cache_lat1` (width 59) 75.92.
+
+Paired differences at 200 epochs (seed 0 / seed 1): base minus A-ff -0.06 / -0.22; no-feedback control minus A-ff 0.00 / +0.08; base minus no-feedback control -0.06 / -0.30; learned feedback strength minus base -0.70 / +0.08; `cache_lat1` minus base -0.22 / -0.42; base minus A-ff at width 56 +1.38 / +1.72.
+
+Observations:
+- The base's 60-epoch lead over A-ff (+1.00) is gone at 200 epochs. The 60-epoch schedule favours the recurrent model against A-ff, so screens rank variants against the base only.
+- At A-ff's FLOPs the same blocks without feedback and without a second step do as well as A-ff and slightly better than the base. The base's tie with A-ff is not owed to feedback.
+- Gate strengths grow from 0.1 and stay below 1: feedback into stage 1 ends at 0.14 and 0.13, into stage 2 at 0.77 and 0.65 (200 epochs, seeds 0 and 1); with lateral strengths too (60 epochs) lateral 0.80, 0.63, 0.62 and feedback 0.37, 0.77. The paths are used and not switched off, and accuracy does not gain.
+- Skipping the feedback term in a trained model (`scripts/dev_gates.py`) drops validation top-1 to about 1% for the base and to 20 to 25% with learned strength: the trained weights depend on feedback although the architecture gains nothing from it at matched FLOPs. With carry the drop is to 56%.
+- State carry is 1.9 points below the base at 60 epochs and level with its own no-feedback control. Dropped; strength and carry were not combined.
+- `cache_lat1` did not help: three more channels of width at the same FLOPs gave -0.22 and -0.42 against the base.
+- At equal parameters the base is 1.4 to 1.7 points above A-ff (width 56), for 1.63 times its FLOPs.
+
+Dropped: learned gate strength (both forms), state carry, `cache_lat1`. No variant is taken to seeds 0 to 7. The numbers from `dev_gates.py` differ from the records' last-epoch values by up to 0.1 point (bf16 evaluation re-run on the final checkpoint).

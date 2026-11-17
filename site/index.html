@@ -230,6 +230,7 @@ footer { border-top: 1px solid var(--line-strong); padding-block: 28px 48px; fon
       <a href="#experiments">Experiment plan</a>
       <a href="#metrics">Wiring measurements</a>
       <a href="#results">Results</a>
+      <a href="#followup">Follow-up</a>
       <a href="#progress">Progress</a>
       <a href="#log">Design decisions</a>
     </nav>
@@ -881,6 +882,91 @@ function results() {
   </section>`;
 }
 
+/* ---------- exploratory follow-up ---------- */
+const OPT = [
+  ["cache_ff1", "the first-stage feedforward block is computed once instead of at every step (same outputs, less computation)"],
+  ["lateral_now", "lateral connections read the current step's signal instead of the previous step's"],
+  ["timesteps", "number of processing steps (3 in A-fly)"],
+  ["rho=0", "every channel feeds the next stage (A-fly keeps a quarter of the channels of stages 2 and 3 out of the feedforward path)"],
+  ["gates=none", "no excitatory or inhibitory sign gates"],
+  ["step_loss", "the loss is averaged over all steps instead of the last one"],
+  ["fb_after_bn", "the feedback gate acts after batch normalization"],
+  ["fb_alpha, lat_alpha", "the feedback (or lateral) gates get a learned strength that starts at this value; 1 is the fixed gate, 0 switches the path off"],
+  ["carry", "from the second step on, each stage keeps its previous state and adds a correction to it"],
+  ["feedback=false", "no feedback blocks or gates (the control for what feedback adds); with timesteps=1 it is a feedforward net built from the same blocks"],
+  ["cache_lat1", "the first-stage lateral block is computed once instead of at every step (same outputs, less computation)"],
+  ["type=principle_a2", "a rebuilt A with cheap lateral and feedback paths (dropped)"],
+  ["mods", "an inhibition module added to the feedforward network (dropped)"],
+  ["front", "a fixed fly-like front end (stopped early, out of scope)"],
+  ["neighbours", "exchange only between neighbouring resolution groups"],
+  ["group_blocks", "number of blocks per resolution group, fine to coarse"],
+  ["type=branch_towers", "C2: one band group is split into branches after the first stage; branch names the group"],
+  ["base_width, width_ratio", "width, re-chosen so that computation stays within about 2% of the reference"],
+];
+function followup() {
+  const short = o => o.replace(/^\+\+(model|train)\./, "");
+  const change = r => r.overrides.map(short).filter(o => !o.startsWith("epochs.")).join(", ") || "unchanged";
+  const last = r => r.val_top1.length ? r.val_top1[r.val_top1.length - 1] : null;
+  const dev = S.runs.dev.filter(r => r.post_freeze && r.epochs_done);
+  const refs = S.runs.runs.filter(r => r.seed < 2 && r.finished && ["A-ff", "A-fly", "B-fly", "B-null", "C-fly", "C-dense-early", "C-dense-late", "C-null"].includes(r.arm));
+  const table = (rows, rob) => `<div class="scroll"><table><thead><tr><th>Base model</th><th>Change</th><th class="r">Seed</th><th class="r">Epochs</th><th class="r">Weights</th><th class="r">FLOPs</th><th class="r">Val top-1 (%)</th>${rob ? `<th class="r">One group dropped</th><th class="r">Two groups dropped</th>` : ""}</tr></thead><tbody>${rows.map(r => `<tr><td class="mono">${r.arm}</td><td>${r.ref ? "pre-registered run" : `<span class="mono">${esc(change(r))}</span>`}</td><td class="r">${r.seed}</td><td class="r">${r.epochs_done}/${r.epochs}</td><td class="r">${big(r.budget.params)}</td><td class="r">${big(r.budget.flops)}</td><td class="r">${last(r) == null ? "–" : last(r).toFixed(2)}</td>${rob ? `<td class="r">${r.robust.one_group == null ? "–" : r.robust.one_group.toFixed(1)}</td><td class="r">${r.robust.two_groups == null ? "–" : r.robust.two_groups.toFixed(1)}</td>` : ""}</tr>`).join("")}</tbody></table></div>`;
+  const summaryA = () => {
+    const B = "cache_ff1=true, lateral_now=true, rho=0";
+    const key = r => r.overrides.map(short).filter(o => !o.startsWith("epochs.")).sort().join(", ");
+    const want = c => c.split(", ").sort().join(", ");
+    const pick = (arm, c, seed) => arm === "ref"
+      ? S.runs.runs.find(r => r.arm === c && r.seed === seed && r.finished)
+      : dev.find(r => r.arm === arm && r.seed === seed && r.epochs === 200 && r.epochs_done === 200 && key(r) === want(c));
+    const rows = [
+      ["A-ff, the planned feedforward control", "ref", "A-ff"],
+      ["Base: two steps with inhibitory feedback", "A-fly", `${B}, base_width=56, timesteps=2`],
+      ["Control: same blocks, no feedback, one step", "A-fly", `${B}, base_width=77, timesteps=1, feedback=false`],
+      ["Base + learned feedback strength", "A-fly", `${B}, base_width=56, timesteps=2, fb_alpha=0.1`],
+      ["Base + first-stage lateral block computed once", "A-fly", `${B}, base_width=59, timesteps=2, cache_lat1=true`],
+      ["A-ff narrowed to the base's weight count", "A-ff", "base_width=56"],
+    ].map(([label, arm, c]) => ({ label, r: [0, 1].map(seed => pick(arm, c, seed)) }));
+    if (rows.some(x => x.r.some(r => !r))) return "";
+    const v = x => x.r.map(last), ff = v(rows[0]), flops0 = rows[0].r[0].budget.flops;
+    return `<div class="block"><header><h3>Principle A: what the follow-up found</h3><p>Full schedule (200 epochs), seeds 0 and 1, validation accuracy on CIFAR-100. The difference column is each seed's accuracy minus A-ff's on the same seed.</p></header>
+      <div class="scroll"><table><thead><tr><th>Model</th><th class="r">Weights</th><th class="r">Computation vs A-ff</th><th class="r">Seed 0</th><th class="r">Seed 1</th><th class="r">Mean</th><th class="r">Difference to A-ff</th></tr></thead><tbody>${rows.map((x, i) => `<tr><td>${x.label}</td><td class="r">${big(x.r[0].budget.params)}</td><td class="r">${i ? spct(x.r[0].budget.flops / flops0 - 1) : "reference"}</td><td class="r">${v(x)[0].toFixed(2)}</td><td class="r">${v(x)[1].toFixed(2)}</td><td class="r">${mean(v(x)).toFixed(2)}</td><td class="r">${i ? v(x).map((a, j) => sgn(a - ff[j])).join(" / ") : "–"}</td></tr>`).join("")}</tbody></table></div>
+      <div class="panel" style="display:grid;gap:10px">
+        <p><b>At equal computation nothing beats the feedforward control.</b> The two-step model with inhibitory feedback ties A-ff. Its lead of one point after 60 epochs disappeared on the full schedule, so short screens flatter the recurrent model.</p>
+        <p><b>The tie is not owed to feedback.</b> A model built from the same blocks without feedback and without a second step, re-sized to the same computation, scores as high as A-ff and slightly above the base.</p>
+        <p><b>The network uses feedback without gaining from it.</b> A learned gate strength grows from 0.1 to 0.13 to 0.77 and is never switched off, and removing feedback from a trained base model drops it to about 1% accuracy. Accuracy still does not improve; the learned-strength variant ends level with or below the base.</p>
+        <p><b>Two further changes did not help.</b> Keeping each stage's state across steps lost 1.9 points in the 60-epoch screen and was dropped. Computing the first-stage lateral block once frees 8% of the computation for a wider network, which did not raise accuracy.</p>
+        <p><b>The one positive difference is at equal weights.</b> The base is 1.4 to 1.7 points above a feedforward net with the same number of weights, and spends 1.6 times its computation. Sharing weights across steps trades computation for weights; whether the fly's sign structure adds to that is untested.</p>
+        <p class="muted" style="font-size:13.5px">Seeds 0 and 1 were used to choose among variants, so these numbers are not a confirmation. No variant was taken to eight seeds, and no test set was read.</p>
+      </div></div>`;
+  };
+  const block = p => {
+    const ds = S.architecture[ARMS[p][0]].dataset;
+    const mine = dev.filter(r => r.dataset === ds);
+    if (!mine.length) return "";
+    const full = S.harness.train.epochs[ds];
+    const order = (a, b) => (last(b) ?? 0) - (last(a) ?? 0);
+    const done = mine.filter(r => r.epochs_done === r.epochs);
+    const groups = [
+      [`Full schedule (${full} epochs)`, done.filter(r => r.epochs === full).concat(refs.filter(r => r.dataset === ds).map(r => ({ ...r, ref: true }))).sort(order)],
+      ["Short screening schedule", done.filter(r => r.epochs !== full).sort(order)],
+      ["Still training or stopped early", mine.filter(r => r.epochs_done !== r.epochs).sort((a, b) => b.epochs_done - a.epochs_done)],
+    ].filter(g => g[1].length);
+    const rob = mine.some(r => r.robust.one_group != null);
+    return `<div class="block"><div class="eyebrow">Principle ${p} · ${DATASET[ds]}</div>${groups.map(([t, rows]) => `<header><h3>${t}</h3></header>${table(rows, rob)}`).join("")}</div>`;
+  };
+  return `<section class="sec" id="followup">
+    <div class="sec-head"><div class="eyebrow">Exploratory follow-up</div><h2>Trying other implementations of A, B and C</h2><p>After the planned results, we test whether the three ideas work better when implemented differently. These runs were made after the design freeze, were not pre-registered, and are kept out of the tables above.</p></div>
+    <div class="sec-body">
+      <div class="block">
+        <p class="callout">Read these as a ranking of candidates, not as findings. Most rows are a single seed on a shortened schedule, and all numbers are validation accuracy; two runs of the same network differ by about 0.3 to 0.5 points. A candidate counts only after eight seeds, matched controls and one test evaluation.</p>
+        <p class="muted" style="font-size:13.5px">Each row changes the listed settings of its base model. Variants of A keep the 45/43/12 split between feedforward, lateral and feedback weights (rows with <span class="mono">feedback=false</span> split 45:43 between the first two), and every variant is re-sized to the reference model's computation, except the narrowed A-ff, which matches weights instead. Rows marked “pre-registered run” are the unchanged models from the planned study, shown for reference on the same seeds.</p>
+      </div>
+      ${summaryA()}
+      ${["A", "B", "C"].map(block).join("")}
+      <div class="block"><details class="plain"><summary>What the setting names mean</summary><div class="scroll"><table><tbody>${OPT.map(([k, v]) => `<tr><td class="mono">${k}</td><td>${esc(v)}</td></tr>`).join("")}</tbody></table></div></details></div>
+    </div>
+  </section>`;
+}
+
 /* ---------- log ---------- */
 function log() {
   const byDay = {};
@@ -904,7 +990,7 @@ function log() {
 }
 
 /* ---------- mount ---------- */
-document.getElementById("main").innerHTML = hero() + approach() + experiments() + metrics() + results() + progress() + log() +
+document.getElementById("main").innerHTML = hero() + approach() + experiments() + metrics() + results() + followup() + progress() + log() +
   `<footer>Generated ${esc(S.generated_utc.replace("T", " ").slice(0, 16))} UTC from commit <span class="mono">${esc(S.git.sha)}</span>${S.git.dirty ? " with uncommitted changes" : ""}. Every number comes from the repository and <code>results/</code>; refresh with <code>uv run python scripts/make_site.py</code>.</footer>`;
 document.getElementById("stamp").textContent = `updated ${day(S.generated_utc)} ${S.generated_utc.slice(11, 16)} UTC · ${S.git.sha}`;
 

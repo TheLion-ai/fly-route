@@ -1,0 +1,554 @@
+[
+ {
+  "name": "B-fly-s0",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-fly",
+    "seed=0"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-fly-s0.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": null,
+  "log": "",
+  "started": null,
+  "finished": null,
+  "extra": {}
+ },
+ {
+  "name": "B-null-s0",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-null",
+    "seed=0"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-null-s0.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": null,
+  "log": "",
+  "started": null,
+  "finished": null,
+  "extra": {}
+ },
+ {
+  "name": "B-shuffle-s0",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-shuffle",
+    "seed=0"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-shuffle-s0.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": null,
+  "log": "",
+  "started": null,
+  "finished": null,
+  "extra": {}
+ },
+ {
+  "name": "B-fly-s1",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-fly",
+    "seed=1"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-fly-s1.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": null,
+  "log": "",
+  "started": null,
+  "finished": null,
+  "extra": {}
+ },
+ {
+  "name": "B-null-s1",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-null",
+    "seed=1"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-null-s1.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": 0,
+  "log": "/net/people/plgrid/plgbklaudel/fly-route/results/logs/B-null-s1.log",
+  "started": "2026-11-13T23:19:25+00:00",
+  "finished": "2026-11-13T23:22:35+00:00",
+  "extra": {}
+ },
+ {
+  "name": "B-shuffle-s1",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-shuffle",
+    "seed=1"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-shuffle-s1.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": 0,
+  "log": "/net/people/plgrid/plgbklaudel/fly-route/results/logs/B-shuffle-s1.log",
+  "started": "2026-11-13T23:19:25+00:00",
+  "finished": "2026-11-14T04:32:10+00:00",
+  "extra": {}
+ },
+ {
+  "name": "B-fly-s2",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-fly",
+    "seed=2"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-fly-s2.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": 0,
+  "log": "/net/people/plgrid/plgbklaudel/fly-route/results/logs/B-fly-s2.log",
+  "started": "2026-11-13T23:19:25+00:00",
+  "finished": "2026-11-14T03:17:35+00:00",
+  "extra": {}
+ },
+ {
+  "name": "B-null-s2",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-null",
+    "seed=2"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-null-s2.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": 0,
+  "log": "/net/people/plgrid/plgbklaudel/fly-route/results/logs/B-null-s2.log",
+  "started": "2026-11-13T23:19:25+00:00",
+  "finished": "2026-11-13T23:32:05+00:00",
+  "extra": {}
+ },
+ {
+  "name": "B-shuffle-s2",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-shuffle",
+    "seed=2"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-shuffle-s2.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": 0,
+  "log": "/net/people/plgrid/plgbklaudel/fly-route/results/logs/B-shuffle-s2.log",
+  "started": "2026-11-13T23:22:40+00:00",
+  "finished": "2026-11-14T02:57:30+00:00",
+  "extra": {}
+ },
+ {
+  "name": "B-fly-s3",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-fly",
+    "seed=3"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-fly-s3.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": 0,
+  "log": "/net/people/plgrid/plgbklaudel/fly-route/results/logs/B-fly-s3.log",
+  "started": "2026-11-13T23:32:10+00:00",
+  "finished": "2026-11-14T03:30:00+00:00",
+  "extra": {}
+ },
+ {
+  "name": "B-null-s3",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-null",
+    "seed=3"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-null-s3.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": 0,
+  "log": "/net/people/plgrid/plgbklaudel/fly-route/results/logs/B-null-s3.log",
+  "started": "2026-11-14T02:57:35+00:00",
+  "finished": "2026-11-14T03:09:45+00:00",
+  "extra": {}
+ },
+ {
+  "name": "B-shuffle-s3",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-shuffle",
+    "seed=3"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-shuffle-s3.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": 0,
+  "log": "/net/people/plgrid/plgbklaudel/fly-route/results/logs/B-shuffle-s3.log",
+  "started": "2026-11-14T03:09:50+00:00",
+  "finished": "2026-11-14T08:21:45+00:00",
+  "extra": {}
+ },
+ {
+  "name": "B-fly-s4",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-fly",
+    "seed=4"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-fly-s4.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": 0,
+  "log": "/net/people/plgrid/plgbklaudel/fly-route/results/logs/B-fly-s4.log",
+  "started": "2026-11-14T03:17:40+00:00",
+  "finished": "2026-11-14T07:15:35+00:00",
+  "extra": {}
+ },
+ {
+  "name": "B-null-s4",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-null",
+    "seed=4"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-null-s4.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": 0,
+  "log": "/net/people/plgrid/plgbklaudel/fly-route/results/logs/B-null-s4.log",
+  "started": "2026-11-14T03:30:05+00:00",
+  "finished": "2026-11-14T03:42:35+00:00",
+  "extra": {}
+ },
+ {
+  "name": "B-shuffle-s4",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-shuffle",
+    "seed=4"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-shuffle-s4.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": 0,
+  "log": "/net/people/plgrid/plgbklaudel/fly-route/results/logs/B-shuffle-s4.log",
+  "started": "2026-11-14T03:42:40+00:00",
+  "finished": "2026-11-14T10:40:46+00:00",
+  "extra": {}
+ },
+ {
+  "name": "B-fly-s5",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-fly",
+    "seed=5"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-fly-s5.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": 0,
+  "log": "/net/people/plgrid/plgbklaudel/fly-route/results/logs/B-fly-s5.log",
+  "started": "2026-11-14T04:32:15+00:00",
+  "finished": "2026-11-14T08:27:30+00:00",
+  "extra": {}
+ },
+ {
+  "name": "B-null-s5",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-null",
+    "seed=5"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-null-s5.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": 0,
+  "log": "/net/people/plgrid/plgbklaudel/fly-route/results/logs/B-null-s5.log",
+  "started": "2026-11-14T07:15:40+00:00",
+  "finished": "2026-11-14T07:28:05+00:00",
+  "extra": {}
+ },
+ {
+  "name": "B-shuffle-s5",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-shuffle",
+    "seed=5"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-shuffle-s5.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": 0,
+  "log": "/net/people/plgrid/plgbklaudel/fly-route/results/logs/B-shuffle-s5.log",
+  "started": "2026-11-14T07:28:10+00:00",
+  "finished": "2026-11-14T11:04:36+00:00",
+  "extra": {}
+ },
+ {
+  "name": "B-fly-s6",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-fly",
+    "seed=6"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-fly-s6.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": 0,
+  "log": "/net/people/plgrid/plgbklaudel/fly-route/results/logs/B-fly-s6.log",
+  "started": "2026-11-14T08:21:50+00:00",
+  "finished": "2026-11-14T12:18:36+00:00",
+  "extra": {}
+ },
+ {
+  "name": "B-null-s6",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-null",
+    "seed=6"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-null-s6.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": 0,
+  "log": "/net/people/plgrid/plgbklaudel/fly-route/results/logs/B-null-s6.log",
+  "started": "2026-11-14T08:27:35+00:00",
+  "finished": "2026-11-14T08:39:50+00:00",
+  "extra": {}
+ },
+ {
+  "name": "B-shuffle-s6",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-shuffle",
+    "seed=6"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-shuffle-s6.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": 0,
+  "log": "/net/people/plgrid/plgbklaudel/fly-route/results/logs/B-shuffle-s6.log",
+  "started": "2026-11-14T08:39:55+00:00",
+  "finished": "2026-11-14T13:43:56+00:00",
+  "extra": {}
+ },
+ {
+  "name": "B-fly-s7",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-fly",
+    "seed=7"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-fly-s7.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": 0,
+  "log": "/net/people/plgrid/plgbklaudel/fly-route/results/logs/B-fly-s7.log",
+  "started": "2026-11-14T10:40:51+00:00",
+  "finished": "2026-11-14T14:37:51+00:00",
+  "extra": {}
+ },
+ {
+  "name": "B-null-s7",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-null",
+    "seed=7"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-null-s7.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": 0,
+  "log": "/net/people/plgrid/plgbklaudel/fly-route/results/logs/B-null-s7.log",
+  "started": "2026-11-14T11:04:41+00:00",
+  "finished": "2026-11-14T11:17:06+00:00",
+  "extra": {}
+ },
+ {
+  "name": "B-shuffle-s7",
+  "commands": [
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/train.py",
+    "arm=B-shuffle",
+    "seed=7"
+   ],
+   [
+    "/net/tscratch/people/plgbklaudel/flyprior/.venv/bin/python",
+    "/net/people/plgrid/plgbklaudel/fly-route/scripts/seg_finetune.py",
+    "--run",
+    "/net/people/plgrid/plgbklaudel/fly-route/results/runs/B-shuffle-s7.json"
+   ]
+  ],
+  "status": "done",
+  "returncode": 0,
+  "log": "/net/people/plgrid/plgbklaudel/fly-route/results/logs/B-shuffle-s7.log",
+  "started": "2026-11-14T11:17:11+00:00",
+  "finished": "2026-11-14T16:32:51+00:00",
+  "extra": {}
+ }
+]
