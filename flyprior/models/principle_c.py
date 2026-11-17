@@ -56,9 +56,12 @@ class BandTowers(nn.Module):
         random_pure: bool = False,
         depth: int = 2,
         aux_weight: float = 0.0,
+        bottleneck: int = BOTTLENECK,
     ):
         super().__init__()
         assert in_ch == 13
+        # Follow-up option (docs/decisions.md, 17 Nov): channels of the shared stage-3 message.
+        self.bottleneck = bottleneck
         if random_pure:
             pure = draw_pure(gen, pure)
         G = gate_matrix(pure)
@@ -82,13 +85,13 @@ class BandTowers(nn.Module):
         for _ in range(blocks_per_stage):
             self.stage3.append(
                 nn.ModuleList(
-                    [ConvBlock(w3 + BOTTLENECK if m else w3, w3, 1, depth) for m in self.mixed]
+                    [ConvBlock(w3 + bottleneck if m else w3, w3, 1, depth) for m in self.mixed]
                 )
             )
             self.proj.append(
                 nn.ModuleList(
                     [
-                        nn.Conv2d(w3, BOTTLENECK, 1, bias=False) if m else nn.Identity()
+                        nn.Conv2d(w3, bottleneck, 1, bias=False) if m else nn.Identity()
                         for m in self.mixed
                     ]
                 )
@@ -105,7 +108,7 @@ class BandTowers(nn.Module):
         s1 = [tower(x[:, idx]) for tower, idx in zip(self.stage1, self.band_idx)]
         h = [blk(torch.cat([s1[j] for j in r], dim=1)) for blk, r in zip(self.stage2, self.rows)]
         h = [t(y) for t, y in zip(self.transition, h)]
-        z = torch.zeros_like(h[0][:, :BOTTLENECK])
+        z = torch.zeros_like(h[0][:, : self.bottleneck])
         for blocks, projs in zip(self.stage3, self.proj):
             z = z + sum(p(t) for p, t, m in zip(projs, h, self.mixed) if m)
             h = [
