@@ -18,6 +18,8 @@ from datetime import UTC, date, datetime
 import numpy as np
 import yaml
 from check_match import check
+from dev_c_table import label as c_label
+from dev_c_table import metrics as c_metrics
 from loguru import logger
 
 from flyprior.connectome.analysis import analyze
@@ -173,6 +175,24 @@ def runs() -> dict:
     for kind in ("dev", "sweeps", "smoke"):  # curves only for grid runs
         for r in out[kind]:
             r["val_top1"] = r["val_top1"][-1:]
+    return out
+
+
+def dev_c() -> list[dict]:
+    """Validation-split measurements of the C follow-up (scripts/dev_c.py), one row per run."""
+    out = []
+    for p in sorted((RESULTS / "dev_c").glob("*.json")):
+        r = json.loads(p.read_text())
+        m = c_metrics(r)
+        out.append(
+            {
+                "label": c_label(r),
+                "seed": r["seed"],
+                "epochs": r["epochs"],
+                "budget": r["budget"],
+                **{k: m[k] for k in ("clean", "one", "worst1", "two", "bc")},
+            }
+        )
     return out
 
 
@@ -403,6 +423,7 @@ def main() -> None:
         "smoke": read_json(RESULTS / "summary" / "smoke.json"),
         "freeze": freeze(),
         "runs": runs(),
+        "dev_c": dev_c(),
         "grid": grid_status(),
         "verdicts": verdicts(hyp, loaded),
         "tables": {p: principle_table(p, loaded) for p in ARMS} if any_runs else None,

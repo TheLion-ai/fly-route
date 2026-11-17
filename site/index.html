@@ -899,9 +899,14 @@ const OPT = [
   ["mods", "an inhibition module added to the feedforward network (dropped)"],
   ["front", "a fixed fly-like front end (stopped early, out of scope)"],
   ["neighbours", "exchange only between neighbouring resolution groups"],
+  ["pool_down", "paths to a coarser group average-pool and project, instead of stride-2 convolutions"],
+  ["gradual", "the first stage holds the two finest groups; each later stage adds a coarser one"],
+  ["seg_all", "the segmentation head reads every resolution instead of one feature map"],
   ["group_blocks", "number of blocks per resolution group, fine to coarse"],
   ["type=branch_towers", "C2: one band group is split into branches after the first stage; branch names the group"],
-  ["base_width, width_ratio", "width, re-chosen so that computation stays within about 2% of the reference"],
+  ["mix_into", "C2: which of the three mixed towers receive the shared visible branch; [] is none"],
+  ["group_drop", "training only: probability that one band group of an image is zeroed"],
+  ["base_width, width_ratio", "width, re-chosen so that computation stays within about 2% of the reference; in the B rows width_ratio is the tested channel ratio between neighbouring resolutions"],
 ];
 function followup() {
   const short = o => o.replace(/^\+\+(model|train)\./, "");
@@ -938,6 +943,65 @@ function followup() {
         <p class="muted" style="font-size:13.5px">Seeds 0 and 1 were used to choose among variants, so these numbers are not a confirmation. No variant was taken to eight seeds, and no test set was read.</p>
       </div></div>`;
   };
+  const summaryB = () => {
+    const key = r => r.overrides.map(short).filter(o => !o.startsWith("epochs.")).sort().join(" ");
+    const pick = (arm, c, seed) => dev.find(r => r.arm === arm && r.seed === seed && r.epochs === 30 && r.epochs_done === 30 && key(r) === [...c].sort().join(" "));
+    const ALL = ["pool_down=true", "neighbours=true", "gradual=true"];
+    const rows = [
+      ["B-fly, unchanged", "B-fly", []],
+      ["B-null, the pyramid control, unchanged", "B-null", []],
+      ["Pooled down paths, exchange with neighbours only", "B-fly", ["pool_down=true", "neighbours=true", "group_blocks=[2,1,2,2]", "base_width=11"]],
+      ["Coarse groups added stage by stage", "B-fly", ["gradual=true", "group_blocks=[1,1,2,4]"]],
+      ["All three changes", "B-fly", [...ALL, "group_blocks=[1,2,2,5]"]],
+      ["All three, channel ratio 1.5 (weights not matched)", "B-fly", [...ALL, "width_ratio=1.5", "group_blocks=[1,1,5,6]", "base_width=17"]],
+      ["All three, channel ratio 2.5", "B-fly", [...ALL, "width_ratio=2.5"]],
+      ["All three, channel ratio 3", "B-fly", [...ALL, "width_ratio=3.0", "group_blocks=[2,2,2,1]", "base_width=7"]],
+    ].map(([label, arm, c]) => ({ label, r: [0, 1].map(seed => pick(arm, c, seed)) })).filter(x => x.r.every(r => r));
+    if (rows.length < 2) return "";
+    const v = x => x.r.map(last), fly = v(rows[0]), nul = v(rows[1]), b0 = rows[0].r[0].budget;
+    const d2 = x => x.r.map(r => r.robust.down2x == null ? "–" : r.robust.down2x.toFixed(1)).join(" / ");
+    const secs = x => Math.round(mean(x.r.map(r => r.wall_s / r.epochs)));
+    const seg = ["B-fly", "B-null"].flatMap(arm => [["grid", S.runs.runs], ["all", S.runs.dev.filter(r => /-seg-/.test(r.run_id))]].map(([how, pool]) => ({ arm, how, r: [0, 1].map(seed => pool.find(r => r.arm === arm && r.seed === seed)) }))).filter(x => x.r.every(r => r && r.robust.miou != null));
+    const two = (x, k) => x.r.map(r => r.robust[k].toFixed(1)).join(" / ");
+    const head = { "B-fly grid": "full-resolution group (planned)", "B-fly all": "all four groups", "B-null grid": "last stage (planned)", "B-null all": "all four stages" };
+    return `<div class="block"><header><h3>Principle B: what the follow-up found</h3><p>Short schedule (30 of 100 epochs), seeds 0 and 1, validation accuracy on Tiny-ImageNet. Every row is re-sized to B-fly's weights and computation unless marked. Differences are per seed.</p></header>
+      <div class="scroll"><table><thead><tr><th>Model</th><th class="r">Weights vs B-fly</th><th class="r">Computation vs B-fly</th><th class="r">Seed 0</th><th class="r">Seed 1</th><th class="r">Mean</th><th class="r">Difference to B-fly</th><th class="r">Difference to B-null</th><th class="r">At half resolution</th><th class="r">Seconds per epoch</th></tr></thead><tbody>${rows.map((x, i) => `<tr><td>${x.label}</td><td class="r">${i ? spct(x.r[0].budget.params / b0.params - 1) : "reference"}</td><td class="r">${i ? spct(x.r[0].budget.flops / b0.flops - 1) : "reference"}</td><td class="r">${v(x)[0].toFixed(2)}</td><td class="r">${v(x)[1].toFixed(2)}</td><td class="r">${mean(v(x)).toFixed(2)}</td><td class="r">${i ? v(x).map((a, j) => sgn(a - fly[j])).join(" / ") : "–"}</td><td class="r">${i === 1 ? "–" : v(x).map((a, j) => sgn(a - nul[j])).join(" / ")}</td><td class="r">${d2(x)}</td><td class="r">${secs(x)}</td></tr>`).join("")}</tbody></table></div>
+      ${seg.length ? `<header><p>Segmentation on Oxford-IIIT Pet from the finished 100-epoch models, seeds 0 / 1, validation IoU in points. The planned head reads one feature map; the follow-up head reads every resolution.</p></header>
+      <div class="scroll"><table><thead><tr><th>Model</th><th>Segmentation head reads</th><th class="r">Mean IoU</th><th class="r">Pet</th><th class="r">Background</th><th class="r">Border</th></tr></thead><tbody>${seg.map(x => `<tr><td class="mono">${x.arm}</td><td>${head[x.arm + " " + x.how]}</td><td class="r">${two(x, "miou")}</td><td class="r">${two(x, "iou_pet")}</td><td class="r">${two(x, "iou_background")}</td><td class="r">${two(x, "iou_border")}</td></tr>`).join("")}</tbody></table></div>` : ""}
+      <div class="panel" style="display:grid;gap:10px">
+        <p><b>Adding the coarse groups stage by stage lifts B above the control.</b> Starting with the two finest resolutions and adding a coarser one after each stage scores 2.7 points above B-fly on both seeds and 1.3 to 2.0 above the pyramid control, at the same weights and computation. Every matched variant that includes this change is above the control on both seeds; no variant without it is.</p>
+        <p><b>Cheaper exchange helps little.</b> Average pooling on the paths to coarser groups, with exchange between neighbours only, gains about half a point over B-fly and does not reach the control. Combined with the staged groups it scores 1.0 to 1.5 points below the staged groups alone.</p>
+        <p><b>More channels at coarse resolution help.</b> With all three changes, multiplying channels by 2.5 or 3 per halving of resolution, instead of 2, gains about one point on both seeds and matches the staged groups alone, with the shortest training time of any multi-resolution variant. A ratio of 1.5 is the worst, but it could not be matched in weights (37% fewer), so that row does not isolate the ratio. Shifting channels toward coarse resolution is also what a pyramid does, so this is not evidence for the fly's rule against the control.</p>
+        <p><b>Half-resolution accuracy does not separate the variants.</b> Every model falls to 12 to 17% on images downsampled by two, and two seeds of one variant differ by up to 2.7 points. The pyramid control is lowest on both seeds.</p>
+        <p><b>The segmentation lead of B-fly depends on what the head reads.</b> In the planned study B-fly's head reads a full-resolution map and the control's reads its coarsest stage. When both read every resolution, the control gains 5.7 points and B-fly 1.5 to 1.9, almost all in the border class, and the control ends 3 points ahead. The planned result stands as run; this is a caveat on how to read it.</p>
+        <p class="muted" style="font-size:13.5px">Each variant also re-distributes blocks between the groups to keep the budget, so a row tests the change together with that depth. Two seeds on a 30-epoch schedule rank candidates and confirm nothing; in the follow-up of A a short-schedule lead disappeared on the full schedule. No test set was read.</p>
+      </div></div>`;
+  };
+  const summaryC = () => {
+    const rows = (S.dev_c || []).filter(r => r.epochs === 100);
+    const by = l => rows.filter(r => r.label === l).sort((a, b) => a.seed - b.seed);
+    const sd = a => a.length < 2 ? 0 : Math.sqrt(a.reduce((t, x) => t + (x - mean(a)) ** 2, 0) / (a.length - 1));
+    const cell = (rs, k, withSd) => { const a = rs.map(r => r[k]); return mean(a).toFixed(1) + (withSd ? ` <span class="muted">± ${sd(a).toFixed(1)}</span>` : ""); };
+    const COLS = [["clean", "No band removed"], ["one", "One group removed (mean)"], ["worst1", "Worst single group"], ["two", "Two groups removed (mean)"], ["bc", "Brightness and contrast changed"]];
+    const GD = "group_drop=0.25";
+    const tab = (list, withSd, n) => {
+      const got = list.map(([name, l]) => [name, by(l).filter(r => n == null || r.seed < n)]).filter(x => x[1].length);
+      return `<div class="scroll"><table><thead><tr><th>Model</th><th class="r">Seeds</th>${COLS.map(c => `<th class="r">${c[1]}</th>`).join("")}</tr></thead><tbody>${got.map(([name, rs]) => `<tr><td>${name}</td><td class="r">${rs.length}</td>${COLS.map(c => `<td class="r">${cell(rs, c[0], withSd)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    };
+    if (by(`C2 ${GD}`).length < 8) return "";
+    return `<div class="block"><header><h3>Principle C: what the follow-up found</h3><p>Full schedule (100 epochs), validation accuracy on EuroSAT in percent, mean ± standard deviation over seeds 0 to 7. “Group dropout” means that during training one of the five band groups is zeroed in a quarter of the images. C2 is the follow-up model in which the visible bands feed three branches, two of them mixed into the other towers.</p></header>
+      ${tab([["C-dense-early (all bands mixed from the start)", "C-dense-early"], ["C-null (random pairing)", "C-null"], ["C2", "C2"], ["C-fly", "C-fly"], ["C-dense-late (one tower per group)", "C-dense-late"], ["C2, trained with group dropout", `C2 ${GD}`], ["C-fly, trained with group dropout", `C-fly ${GD}`], ["C-dense-late, trained with group dropout", `C-dense-late ${GD}`]], true)}
+      <header><p>Changes to C2's architecture, seeds 0 and 1 only. These two seeds were used to choose among variants.</p></header>
+      ${tab([["C2", "C2"], ["C2, visible mixed into no tower", "C2 mix_into=[]"], ["C2, visible mixed into one tower", "C2 mix_into=[2]"], ["C2, visible mixed into two towers", "C2 mix_into=[1,2]"], ["C2, two blocks in the last stage", "C2 width_ratio=1.65 base_width=21 stage3_blocks=2"], ["… with a learned decay of the shared message", "C2 width_ratio=1.65 base_width=21 stage3_blocks=2 msg_decay=learned"], ["C2, no mixing, group dropout", `C2 mix_into=[] ${GD}`], ["C2, one mixed tower, group dropout", `C2 mix_into=[2] ${GD}`]], false, 2)}
+      <div class="panel" style="display:grid;gap:10px">
+        <p><b>The gain comes from training, not from the architecture.</b> Group dropout lifts accuracy with one group removed from 69 to 99% for C2, and to the same 99% for C-fly and C-dense-late, on all eight seeds. Accuracy on complete images does not change (difference 0.00, 95% interval −0.11 to +0.08).</p>
+        <p><b>Under the same training C2 is not ahead of its controls.</b> With one group removed the three models are within 0.1 points. With two removed, independent towers (C-dense-late) are 6.3 points above C2 (interval 6.1 to 6.7). Under brightness and contrast changes C-fly is 6.5 points and C-dense-late 4.2 points above C2.</p>
+        <p><b>Selective mixing does not beat separation.</b> Among seven connection patterns, the fewer towers the visible branch is mixed into, the more robust the model. The pattern with no mixing is the best one, and it only brings C2 back to C-fly's level, still 8 points below C-dense-late with one group removed.</p>
+        <p><b>The other architecture changes did nothing clear.</b> Receive gates, a normalized message, a decaying message, branches with fixed low-pass and contrast filters, and extra training heads per tower each moved the one-group mean by about 3 points or less in a 30-epoch screen, where two seeds of the same model differ by more. The learned decay ended at 0.87 from a start of 0.88.</p>
+        <p><b>Group dropout changes how the model depends on its towers, not what they encode.</b> A linear readout from each frozen tower is as accurate with group dropout as without. Cutting the visible branch out of a trained C2 leaves 56% accuracy; after group dropout the same cut leaves 93%.</p>
+        <p class="muted" style="font-size:13.5px">102 training runs: a 30-epoch screen of 28 configurations on two seeds, the full schedule for the six best, then eight seeds for group dropout with both controls. Seeds 0 and 1 chose the variant; on seeds 2 to 7 alone the gain of group dropout is the same (+29.35 points with one group removed). No test set was read, and none of these runs enter the pre-registered tables.</p>
+      </div></div>`;
+  };
   const block = p => {
     const ds = S.architecture[ARMS[p][0]].dataset;
     const mine = dev.filter(r => r.dataset === ds);
@@ -961,6 +1025,8 @@ function followup() {
         <p class="muted" style="font-size:13.5px">Each row changes the listed settings of its base model. Variants of A keep the 45/43/12 split between feedforward, lateral and feedback weights (rows with <span class="mono">feedback=false</span> split 45:43 between the first two), and every variant is re-sized to the reference model's computation, except the narrowed A-ff, which matches weights instead. Rows marked “pre-registered run” are the unchanged models from the planned study, shown for reference on the same seeds.</p>
       </div>
       ${summaryA()}
+      ${summaryB()}
+      ${summaryC()}
       ${["A", "B", "C"].map(block).join("")}
       <div class="block"><details class="plain"><summary>What the setting names mean</summary><div class="scroll"><table><tbody>${OPT.map(([k, v]) => `<tr><td class="mono">${k}</td><td>${esc(v)}</td></tr>`).join("")}</tbody></table></div></details></div>
     </div>

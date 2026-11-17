@@ -350,6 +350,52 @@ Compute: one more RTX 4090 pod (`flyprior-c`, 0.89 USD per hour) created on the 
 
 Run log of the screen (17 Nov UTC): eight and then six runs in parallel ran out of GPU memory (each process holds about 5.5 GB with the dataset on the GPU), so the screen runs three at a time. `flyprior-c` restarted at about 00:10 UTC with 16 of 56 runs finished and stood idle for about an hour; interrupted runs resumed from their last checkpoint. At 01:30 UTC, on the user's instruction, the unfinished part was split: lines 1 to 34 stay on `flyprior-c` (`results/pilot/sC3a.txt`), lines 35 to 56 run on `flyprior-1` (`results/pilot/sC3b.txt`), which was idle. Both are RTX 4090; the split puts the C2 base and options A and B on one pod and options C and D, the two-block base and the group-dropout runs on the other, so differences between those sets carry machine-to-machine variation as well as seed variation.
 
+Screen result (30 epochs, seeds 0 and 1, validation; tables from `uv run python scripts/dev_c_table.py --epochs 30 --base C2`, records in `results/dev_c/`). All 56 runs finished. Base C2: clean 98.93, single-group mean 70.70, worst single group 40.04 (visible), two-group mean 47.71, brightness and contrast mean 77.49. Differences to the base, mean of the two seeds (clean / single-group mean / worst group / brightness and contrast):
+
+- E, group dropout 0.25: C2 +0.07 / +27.56 / +57.20 / +2.18. With the same training C-fly reaches single-group mean 98.29 and C-dense-late 98.18 against C2's 98.26; two-group mean 93.36, 96.41 and 91.36. The gain comes from training and all three models take it, as expected before the runs.
+- A, masks: `[]` +0.15 / +7.80 / +18.07 / +5.66; `[2]` +0.07 / +4.65 / +17.30 / +1.53; `[1,2]` +0.06 / +3.00 / +10.65 / +2.00; `[0,2]` +0.06 / +2.73 / +7.35 / +1.42; `[1]` +0.24 / +1.47 / +4.19 / +3.85; `[0,1]` +0.09 / +1.29 / +0.89 / +1.58; `[0]` +0.06 / -0.12 / +3.33 / +2.48. The mask with no shared-branch connection is the best one. Learned strengths (`mix_gain`): +0.02 / +1.93 / +5.11 / +0.43.
+- B, branch operators: lowpass, contrast, identity +0.09 / +2.47 / +0.35 / +2.16; contrast twice +0.07 / +1.98 / -6.00 / +2.66; lowpass twice (same-cost control) +0.06 / -0.74 / -1.72 / +1.34.
+- C, reception: `recv_gate` -0.11 / +1.05 / -2.69 / +0.63; `msg_norm` +0.02 / +0.03 / +6.54 / +1.13. Two-block base against C2: -0.04 / +1.33 / +11.17 / +1.37. Against the two-block base: decay 0.5 +0.04 / -0.90 / -3.96 / +0.40; learned decay +0.07 / +3.18 / +7.52 / +0.50.
+- D, auxiliary heads: weight 0.1 -0.04 / +1.16 / +2.67 / +1.41; 0.3 -0.02 / +2.60 / +4.48 / +0.60; 1.0 -0.02 / +2.31 / +1.19 / -0.53.
+- References at 30 epochs: C-fly +0.09 / +6.84 / +21.78 / +5.66; C-dense-late -0.11 / +13.03 / +24.20 / +5.56; C-null +0.02 / +5.37 / +12.81 / +2.74; swap +0.07 / +5.33 / +18.78 / +2.20.
+
+The two seeds of one configuration differ by up to 35 points on visible dropout (the `[]` mask), so the worst-group criterion is passed by most variants on noise alone and the single-group mean decides. Passing the rule: all of the above except `[0,1]`, `recv_gate`, decay 0.5 and auxiliary weight 0.1 (lowpass twice, the same-cost control of B, passes on brightness and contrast alone). The six with the largest single-group mean go on, as written: group dropout (with C-fly and C-dense-late under the same training), masks `[]`, `[2]`, `[1,2]`, `[0,2]`, and learned decay (with its two-block base). Not taken on although they passed: auxiliary weights 0.3 and 1.0, the three operator sets of B, `[1]`, `[0]`, `mix_gain`, `msg_norm`. Full-schedule lists: `results/pilot/fC3a.txt` (masks, `flyprior-c`) and `results/pilot/fC3b.txt` (the rest, `flyprior-1`).
+
+The existing arms at 100 epochs on the same validation protocol (`--epochs 100`): single-group mean C-dense-late 85.94, C-fly 78.27, C-null 77.21, C2 69.45 (2 seeds), C-dense-early 56.00; clean 99.02 to 99.12 for all.
+
+Confirmation and combination (100 epochs, validation; all 28 runs finished, no failures). Seeds 0 to 7, mean and sample sd; C2 base seeds 0 and 1 are the Athena runs, seeds 2 to 7 were trained on the pods.
+
+| Model | clean | single-group mean | worst single group | two-group mean | brightness and contrast |
+|---|---|---|---|---|---|
+| C2 | 99.11 ± 0.09 | 69.43 ± 2.39 | 41.94 ± 6.08 | 45.28 ± 2.10 | 79.67 ± 1.19 |
+| C-fly | 99.12 ± 0.09 | 78.27 ± 3.42 | 59.88 ± 5.25 | 52.72 ± 3.05 | 86.97 ± 0.47 |
+| C-dense-late | 99.02 ± 0.13 | 85.94 ± 0.99 | 55.10 ± 5.11 | 64.13 ± 1.21 | 84.81 ± 1.30 |
+| C2, group dropout | 99.10 ± 0.08 | 98.78 ± 0.05 | 98.22 ± 0.17 | 91.71 ± 0.50 | 81.02 ± 0.78 |
+| C-fly, group dropout | 99.10 ± 0.04 | 98.73 ± 0.08 | 98.50 ± 0.12 | 90.78 ± 1.30 | 87.52 ± 0.36 |
+| C-dense-late, group dropout | 99.07 ± 0.09 | 98.78 ± 0.08 | 98.37 ± 0.13 | 98.03 ± 0.07 | 85.20 ± 1.67 |
+
+Paired differences over the eight seeds with 95% bootstrap intervals (`--base "C2 group_drop=0.25"` and `--base C2`):
+
+- Group dropout on C2 against C2: clean -0.00 [-0.11, +0.08], single-group mean +29.34 [+27.58, +30.58], two-group mean +46.43 [+45.01, +47.70], brightness and contrast +1.36 [+0.36, +2.39]. On seeds 2 to 7 alone: +29.35 [+27.03, +30.95], +46.58 [+44.66, +48.13], +1.15 [-0.08, +2.45].
+- Under group dropout, C-fly minus C2: clean +0.00 [-0.06, +0.06], single-group mean -0.05 [-0.10, +0.01], two-group mean -0.93 [-1.66, -0.18], brightness and contrast +6.50 [+5.96, +7.09].
+- Under group dropout, C-dense-late minus C2: clean -0.03 [-0.07, +0.01], single-group mean +0.01 [-0.06, +0.06], two-group mean +6.32 [+6.06, +6.65], brightness and contrast +4.18 [+3.06, +5.18]. C-fly minus C-dense-late: two-group mean -7.25 [-8.04, -6.37], brightness and contrast +2.32 [+1.26, +3.43].
+- Combination, seeds 0 and 1: group dropout with mask `[]` single-group mean 98.73, two-group mean 91.13, brightness and contrast 87.34; with mask `[2]` 98.81, 93.14, 80.93. Against group dropout alone on the same seeds the single-group mean moves by -0.04 and +0.04.
+
+Mechanism measurements (`diagnostics` in `results/dev_c/`), 8 seeds unless noted. Frozen linear probes per tower barely change with group dropout (C2: 62.0, 85.7, 87.8, 97.8, 97.9, 98.4 without and 63.0, 86.0, 88.8, 97.9, 97.7, 98.3 with; C-dense-late's red-edge and SWIR towers rise from 87.9 and 84.8 to 92.1 and 92.4). Zeroing the shared-branch input of the mixed towers of a trained C2 leaves 56.1% clean accuracy and zeroing the bottleneck message 94.4%; after group dropout 93.2% and 94.1%. With visible dropped, mean-ablating one more tower of C2 leaves 26 to 50% without and 87 to 98% with group dropout. The learned message decay stayed at 0.87 from an initial 0.88 (2 seeds), and the learned mixing strengths were not taken past the screen. The worst pair under group dropout is visible with NIR for C2 (74.5) and C-dense-late (95.8), red edge with NIR for C-fly (60.8), the two groups its first mixed tower reads.
+
+Conclusion of the round: no architecture variant of C2 gives a convincing gain. Group dropout in training removes the single-group weakness of every model at no cost in clean accuracy; under it the C2 design is level with C-fly and C-dense-late on one dropped group, below C-dense-late on two, and below both on brightness and contrast. Selective mixing does not beat separation: the mask without shared-branch connections is the best mask, and independent towers with late fusion are the most robust model under the same training. Nothing here is a test-set number.
+
+
+Full schedule (100 epochs, seeds 0 and 1, validation; `--epochs 100 --base C2`). All 18 runs finished; `flyprior-1` restarted once at 04:11 UTC and three runs resumed from a checkpoint. Base C2 (the two Athena runs): clean 99.11, single-group mean 69.45, worst group 41.17, two-group mean 45.63, brightness and contrast 79.23. Differences to it (clean / single-group mean / worst group / two-group mean / brightness and contrast):
+
+- Group dropout: C2 -0.04 / +29.32 / +57.07 / +45.97 / +1.98. Absolute values under the same training: single-group mean C2 98.77, C-fly 98.82, C-dense-late 98.74; two-group mean 91.59, 90.59, 98.02; brightness and contrast 81.21, 87.18, 84.83; clean 99.07, 99.13, 99.04.
+- Mask `[]`: +0.09 / +8.91 / +19.59 / +7.81 / +8.27, that is single-group mean 78.36 and brightness and contrast 87.50, the level of C-fly (78.27 and 86.97 over 8 seeds) and below C-dense-late (85.94).
+- Mask `[2]`: +0.04 / +4.47 / +3.65 / +2.08 / +0.42. Mask `[1,2]`: +0.07 / +3.00 / +11.48 / +1.31 / -0.16. Mask `[0,2]`: -0.04 / +1.06 / +2.06 / -0.73 / +0.67 (fails).
+- Learned decay against its two-block base: +0.03 / +1.08 / +4.61 / +2.36 / +0.76; passes on the worst group only, with a base whose two seeds differ by 24 points there.
+
+Reading: the masks help in the order of how much mixing they remove, and the one that removes all of it only brings C2 back to C-fly. No architecture variant comes near C-dense-late, and group dropout lifts every model to the same single-group level. Decision for the last stage, written before its runs: the variant confirmed on seeds 0 to 7 is group dropout on C2, and because it is a training method its controls C-fly and C-dense-late get the same training on the same seeds; C2 base seeds 2 to 7 are trained as planned. The combination is group dropout with mask `[]` and with mask `[2]` on seeds 0 and 1; its ablations are the parts alone, already run. Learned decay is not combined (two-block base, marginal pass). Lists `results/pilot/kC3a.txt` (seeds 2 to 4 and `[]`, `flyprior-c`) and `results/pilot/kC3b.txt` (seeds 5 to 7 and `[2]`, `flyprior-1`): every seed has its four configurations on one machine.
+
+
 ### Principle A: feedforward reference at the base's parameter count (user's question, 16 Nov)
 
 The base is compared with A-ff at equal FLOPs, where A-ff has 3.54 M parameters against 2.11 M. For the other side of the trade, A-ff at base width 56 (2.15 M parameters, +1.9% against the base; 0.645 G FLOPs, 61% of A-ff's) is trained for 200 epochs on seeds 0 and 1 (`results/pilot/sA8.txt`). It is a dev run of the plain net at another width, not a new arm and not a change of the A-ff control. Both comparisons are reported side by side; neither matches both budgets.
@@ -384,3 +430,52 @@ Observations:
 - At equal parameters the base is 1.4 to 1.7 points above A-ff (width 56), for 1.63 times its FLOPs.
 
 Dropped: learned gate strength (both forms), state carry, `cache_lat1`. No variant is taken to seeds 0 to 7. The numbers from `dev_gates.py` differ from the records' last-epoch values by up to 0.1 point (bf16 evaluation re-run on the final checkpoint).
+
+### Results of screen B2 and of `seg_all` for Principle B (17 Nov, validation only, dev runs)
+
+Screen B2 (`results/pilot/sB2.txt`): Tiny-ImageNet, 30 epochs, seeds 0 and 1, RTX 4090 pods, records in `results/dev/`. Top-1 is the last epoch's validation value; "2x down" is validation top-1 on images downsampled 2x and resized back (`scripts/dev_robustness.py`). Budgets are in the table of the 16 Nov entry.
+
+| Variant | top-1 s0 / s1 | mean | vs B-fly | vs B-null | 2x down s0 / s1 | s per epoch |
+|---|---|---|---|---|---|---|
+| B-fly, unchanged | 55.27 / 54.89 | 55.08 | | -0.62 / -1.37 | 15.04 / 14.85 | 93 |
+| B-null, unchanged | 55.89 / 56.26 | 56.08 | +0.62 / +1.37 | | 12.41 / 12.53 | 11 |
+| `pool_down` + `neighbours` | 55.87 / 55.37 | 55.62 | +0.60 / +0.48 | -0.02 / -0.89 | 16.01 / 17.27 | 70 |
+| `gradual` | 57.93 / 57.60 | 57.77 | +2.66 / +2.71 | +2.04 / +1.34 | 14.54 / 17.29 | 68 |
+| all three | 56.48 / 56.55 | 56.52 | +1.21 / +1.66 | +0.59 / +0.29 | 13.20 / 15.85 | 54 |
+
+- `gradual` alone is the best variant: 2.7 points above B-fly on both seeds and 1.3 to 2.0 above B-null, the first B variant above the pyramid control on both seeds at matched parameters and FLOPs.
+- `pool_down` + `neighbours` gains about half a point over B-fly and does not reach B-null. Adding them to `gradual` costs 1.0 to 1.5 points against `gradual` alone.
+- Top-1 under 2x downsampling is 12 to 17% for every model and its spread between the two seeds of one variant (up to 2.7 points) is as large as the differences between variants. B-null is lowest on both seeds; no ranking among the multi-resolution variants can be read from it.
+- Confound: each variant also has its own `group_blocks` (and `base_width` for the first), chosen to match the budget, so a row is "option plus the depth that the freed budget buys", not the option in isolation.
+- Two seeds, 30 of 100 epochs, seeds used for selection: a ranking, not a finding. The A follow-up saw a short-schedule lead disappear on the full schedule.
+
+`seg_all` (`results/pilot/sB2_seg.txt`, Athena job 3556859): Pet fine-tune from the finished 100-epoch grid checkpoints of B-fly and B-null, seeds 0 and 1, with the head reading all resolutions. Dev records `results/dev/B-*-seg-*.json`; the four records in `results/runs/` are byte-identical before and after (md5). Validation IoU in points.
+
+| Run | head input | mIoU | pet | background | border |
+|---|---|---|---|---|---|
+| B-fly s0 / s1 | full-resolution group (grid) | 60.34 / 59.79 | 72.95 / 72.84 | 84.55 / 84.75 | 23.51 / 21.78 |
+| B-fly s0 / s1 | all four groups | 61.83 / 61.69 | 72.84 / 73.36 | 85.47 / 85.47 | 27.17 / 26.25 |
+| B-null s0 / s1 | last stage (grid) | 59.20 / 59.06 | 71.77 / 71.42 | 84.36 / 84.15 | 21.46 / 21.61 |
+| B-null s0 / s1 | all four stages | 64.99 / 64.68 | 74.15 / 73.93 | 85.63 / 85.59 | 35.18 / 34.50 |
+
+- Reading all resolutions helps both models, and B-null far more (+5.7 mIoU against +1.5 to +1.9 for B-fly). With `seg_all` B-null is 3.0 to 3.2 mIoU above B-fly; the grid's B-fly lead of 0.7 to 1.1 is reversed. Almost all of the change is in the border class.
+- The grid's B-null head reads only its last, lowest-resolution stage, while B-fly's reads a full-resolution group that has already exchanged with the other three. The grid's mIoU comparison therefore measures the head's input resolution together with the backbone. This does not change the pre-registered result, which stands as run; it is a caveat for how the paper words it.
+- Expectation of the 16 Nov entry (larger effect in mIoU and 2x downsample than in classification): not met for `seg_all` (the control gains more), not decidable for 2x downsample.
+
+### Results of screen B3: channel ratio between resolutions (17 Nov, validation only, dev runs)
+
+Screen B3 (`results/pilot/sB3.txt`): `width_ratio` 1.5, 2.5 and 3 on `pool_down` + `neighbours` + `gradual`, whose ratio-2 reference is the last row of screen B2. Tiny-ImageNet, 30 epochs, seeds 0 and 1, same pods and measurements as B2.
+
+| `width_ratio` | params / FLOPs vs B-fly | top-1 s0 / s1 | mean | vs ratio 2 | vs B-fly | vs B-null | 2x down s0 / s1 | s per epoch |
+|---|---|---|---|---|---|---|---|---|
+| 1.5 | -36.6% / +1.1% | 54.25 / 55.31 | 54.78 | -2.23 / -1.24 | -1.02 / +0.42 | -1.64 / -0.95 | 14.15 / 13.68 | 66 |
+| 2 (from B2) | -0.8% / +0.8% | 56.48 / 56.55 | 56.52 | | +1.21 / +1.66 | +0.59 / +0.29 | 13.20 / 15.85 | 54 |
+| 2.5 | -0.5% / -0.1% | 57.73 / 57.64 | 57.69 | +1.25 / +1.09 | +2.46 / +2.75 | +1.84 / +1.38 | 14.41 / 14.15 | 46 |
+| 3 | +1.6% / -1.9% | 57.49 / 57.39 | 57.44 | +1.01 / +0.84 | +2.22 / +2.50 | +1.60 / +1.13 | 14.98 / 17.33 | 61 |
+
+- Ratios above 2 gain about one point over ratio 2 on both seeds; 2.5 and 3 are within 0.25 of each other. Ratio 2.5 with all three options equals `gradual` alone at ratio 2 (57.77), with default `group_blocks` and the shortest epoch of any multi-resolution variant (46 s against 93 s for B-fly).
+- Ratio 1.5 is the worst and is not parameter-matched (it has 37% fewer parameters at the same FLOPs), so its row cannot separate the ratio from the parameter count.
+- The fly's own ratio is not known to this precision; the SPEC arm uses 2. The screen says that more channels at low resolution help at fixed budget, which is also what the pyramid control does (B-null's stage widths are matched by ratio). It is not evidence for the abundance rule against a pyramid.
+- Same confounds as B2 (`group_blocks` and `base_width` differ between rows) and the same limits: two selection seeds, 30 of 100 epochs.
+
+Not run: `gradual` + `width_ratio` 2.5 without `pool_down` and `neighbours`, any full-schedule run, any 8-seed run, the segmentation fine-tune of a follow-up variant. No B variant is taken to seeds 0 to 7. Pods flyprior-2, 3 and 4 were removed after the screen; their final checkpoints, records and logs are in `results/pod_backup/`.
