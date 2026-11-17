@@ -451,3 +451,36 @@ Runs, all dev runs with `post_freeze=true`, validation only:
 - C-null, C-dense-early and C-dense-late, seeds 0 and 1, 30 epochs, without and with `+explore.group_drop=0.25`: 12 runs, beside the 16 C-fly runs of the width screen (width 4 is C-fly).
 
 Expectations, written from the 16 Nov test numbers and the screens already made, before any of these runs: A-ff at full width is within 0.5 points of the base (the log's two seeds at 200 epochs: 76.54 against 76.40), so the base does not beat its FLOPs-matched control; at equal parameters (width 56) it stays about 1.4 points ahead. C: without group dropout C-fly is behind C-dense-late on the one-group mean (test: 78.2 against 86.2), and with group dropout all four arms are within about 1 point of each other. If the runs say otherwise, that is what is reported.
+
+### Results of the controls on this machine (17 Nov, validation only, dev runs, one machine)
+
+All 13 runs of the entry above finished (13:44 to 15:07, about 1.4 GPU-hours, so about 5.6 of the 6 spent), 0 NaN events. Nothing was dropped, re-run or re-matched. Fly arms and controls share schedule, seeds and machine; seed 0 and 1 only, so these rank and claim nothing.
+
+Runs:
+
+- A-ff at full width (3,539,404 parameters, 1.066 G FLOPs, FLOPs delta to A-fly -0.02%), seed 0, 200 epochs: `A-ff-s0-train-0aa6e43b`, validation 76.5 (bf16 re-evaluation 76.5), 1,100 s.
+- C controls, 30 epochs, seeds 0 and 1. Without group dropout: C-dense-early `ca1f4161`, C-null `09a993d6`, C-dense-late `d954c1d6`. With `+explore.group_drop=0.25`: C-dense-early `f344d800`, C-null `d4cb20e7`, C-dense-late `3d38cdcc`. Run ids are `<arm>-s{0,1}-train-<hash>`. C-fly (width 4) is the 16 runs of the bottleneck screen.
+
+A, seed 0, 200 epochs (this machine): base 76.80 (record), no-feedback control 76.96, A-ff full width 76.5, A-ff at width 56 75.36. Gain corruptions of A-ff full width: fog 60.52, brightness 73.74, contrast 57.78, noise 13.98, blur 19.28, mean drop 31.44 (base 31.08, control 31.53). Result: the base is not ahead of its FLOPs-matched control (+0.3, inside seed noise) nor of the no-feedback control (-0.16). It is ahead of A-ff at equal parameters (width 56) by 1.4 and of A-ff full width on fog and contrast by 1.2 and -0.1 (within noise). The expectation written beforehand (A-ff within 0.5 points of the base) holds.
+
+C, mean of seeds 0 and 1 (seed 0 / seed 1 in the raw files), points:
+
+| Without group dropout | C-fly | C-null | C-dense-early | C-dense-late |
+|---|---|---|---|---|
+| Clean | 98.98 | 99.00 | 98.61 | 98.69 |
+| 1 group dropped, mean | 75.86 | 75.47 | 59.04 | 84.40 |
+| 1 group, worst | 55.07 | 45.57 | 46.24 | 66.76 |
+| 2 groups, mean | 50.99 | 53.59 | 42.09 | 60.98 |
+| Gain/contrast mean | 83.11 | 80.02 | 75.46 | 83.99 |
+
+| With group dropout 0.25 | C-fly | C-null | C-dense-early | C-dense-late |
+|---|---|---|---|---|
+| Clean | 98.93 | 98.74 | 98.63 | 98.85 |
+| 1 group dropped, mean | 98.26 | 98.09 | 97.50 | 98.22 |
+| 1 group, worst | 97.54 | 96.89 | 96.54 | 97.61 |
+| 2 groups, mean | 92.93 | 90.92 | 84.35 | 96.41 |
+| Gain/contrast mean | 82.46 | 79.93 | 75.99 | 83.35 |
+
+Paired one-group differences, C-fly minus control (seed 0 / seed 1): without group dropout vs C-null -2.26 / +3.04, vs C-dense-early +15.07 / +18.59, vs C-dense-late -8.36 / -8.72; with group dropout vs C-null +0.19 / +0.16, vs C-dense-early +0.67 / +0.85, vs C-dense-late -0.04 / +0.13.
+
+Reading, in the direction the numbers fall. The fly arm is clearly ahead of C-dense-early on one-group dropout (15 to 19 points without group dropout, 0.7 to 0.9 with) and on gain/contrast (7 points). It is level with C-null on the one-group mean (the sign changes between seeds), 0.2 points ahead of it with group dropout, and 2.5 to 3.1 points ahead on the gain/contrast mean (ahead in both seeds and both conditions); its worst-group number is 9 to 10 points better than C-null without group dropout (seed spread 18 to 20 points, so one draw). It is behind C-dense-late: 8.5 points on the one-group mean without group dropout (both seeds), 10 points on two groups, and with group dropout 3.5 points on two groups (92.9 against 96.4, both seeds), while one-group is level (98.26 against 98.22). Clean accuracy is within 0.4 points everywhere. So "the fly networks do better than the controls" is supported against C-dense-early and, on gain/contrast, against C-null; it is not supported against C-dense-late, and in A the base is level with, not ahead of, the full-width feedforward control. The expectations written before the runs held: C-fly behind C-dense-late without group dropout; with group dropout the four arms within about 1 point on the one-group mean (C-dense-early is 0.8 below; two groups differ more, which the expectation did not cover). No control was changed and no run was selected by direction; the 17 Nov test numbers (C-dense-late ahead on band dropout) point the same way.
