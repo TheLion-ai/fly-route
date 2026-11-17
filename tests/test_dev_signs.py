@@ -47,6 +47,7 @@ def test_a_purely_subtractive_gate_always_lowers_the_drive():
         g.is_div.fill_(False)
     res = dev_signs.drive_effect(model, images(), 8)
     assert all(v["drive_lowered"] == 1.0 for v in res.values())
+    assert all(v["lowered_by_kind"] == {"add": 1.0, "sub": 1.0, "div": 1.0} for v in res.values())
 
 
 def test_weight_graph_fraction_is_a_share():

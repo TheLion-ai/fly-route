@@ -11,6 +11,7 @@ config and seed it writes results/dev_signs/<run_id>.json with, for the feedback
   `flyprior.connectome.analysis.analyze` (BatchNorm gamma times the kernel sum), trained and fresh.
 - `drive`: per feedback gate and step, the fraction of channels where feedback lowers the mean
   pre-BatchNorm drive on validation images (output of the gate minus its input u).
+  `lowered_by_kind` splits that fraction by gate kind (additive, subtractive, divisive).
 - `after_bn`: the same direction after the sign of the stage's BatchNorm weight at that step.
 """
 
@@ -67,11 +68,18 @@ def drive_effect(model, images: torch.Tensor, bs: int) -> dict:
     for (s, c), total in sorted(sums.items()):
         delta = total / n_batches
         gamma_sign = torch.sign(model.bn[s][c + 1].weight.detach().float())
+        kinds = model.fb_gate[s].kinds.to(delta.device)
         res[f"stage{s + 1}_step{c + 2}"] = {
             "drive_lowered": (delta < 0).float().mean().item(),
             "after_bn_lowered": (delta * gamma_sign < 0).float().mean().item(),
             "negative_bn_weight": (gamma_sign < 0).float().mean().item(),
             "channels": delta.numel(),
+            # fraction lowered within each gate kind: additive, subtractive, divisive
+            "lowered_by_kind": {
+                name: (delta[kinds == k] < 0).float().mean().item()
+                for k, name in enumerate(("add", "sub", "div"))
+                if (kinds == k).any()
+            },
         }
     return res
 
