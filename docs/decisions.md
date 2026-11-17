@@ -384,3 +384,34 @@ Observations:
 - At equal parameters the base is 1.4 to 1.7 points above A-ff (width 56), for 1.63 times its FLOPs.
 
 Dropped: learned gate strength (both forms), state carry, `cache_lat1`. No variant is taken to seeds 0 to 7. The numbers from `dev_gates.py` differ from the records' last-epoch values by up to 0.1 point (bf16 evaluation re-run on the final checkpoint).
+
+### Workstation screens: anytime prediction, gain corruption, bottleneck width (user's direction, 17 Nov)
+
+Written before any of these runs started. The rules of the follow-up of 16 Nov hold: dev runs with `post_freeze=true`, validation split only, no test set and no CIFAR-100-C, every run listed here with its result, including the dropped ones. Nothing here changes an arm, a control or a verdict.
+
+Not repeated, because the pod sessions already ran them (entries of 16 and 17 Nov): connection mixes of A, a Dale-law sign variant, the learning-rate and weight-decay sweep of A, band-group dropout in training for the C arms (`+explore.group_drop`), training-only tower classifiers (`aux_weight`) and the C branching variants.
+
+Machine and data. A single RTX PRO 4000 Blackwell (24 GB), torch 2.15.0+cu132 installed into the venv from the CUDA index (the lock file resolves to a CPU build on Windows; `pyproject.toml` and `uv.lock` are unchanged). The CIFAR-100 and EuroSAT caches and splits were regenerated with `scripts/download_data.py`'s own functions and split seed 0: 45,000 / 5,000 / 10,000 and 21,600 / 2,700 / 2,700 images, no overlap, and `scripts/group_eurosat_bands.py` reproduces the committed `configs/eurosat_groups.yaml` byte for byte (content; the Windows run wrote CRLF line endings, so the file was restored from git) and the log's out-of-group correlations. A comparison of file hashes with the pod's copies is pending and is the check that decides whether the pod's checkpoints are used. This clone sets `core.autocrlf=false` because the global setting made `hypotheses.yaml` differ from `hypotheses.lock` in raw bytes; the base test suite is 173 passed.
+
+Runs, in this order:
+
+a. `scripts/dev_anytime.py` (new): validation top-1 after each time step and the feedback gain, for the base (`cache_ff1`, `lateral_now`, 2 steps, `rho=0`, width 56), the no-feedback control (1 step, width 77) and A-ff at width 56, seeds 0 and 1, from the 200-epoch checkpoints trained on the pods and copied here; they are retrained only if unavailable. The per-step accuracy is the head applied after step k with the weights and per-step BatchNorm statistics of the trained model. The feedback gain is an empirical perturbation gain, because with two steps the feedback path is not closed inside the horizon and a loop eigenvalue is not defined: the outputs of the feedback blocks are multiplied by 1 + 0.05, and the gain is the mean over validation images of the norm of the change in the logits over 0.05 times the norm of the logits. It is zero by construction for models without feedback.
+
+b. Gain corruptions: `scripts/dev_robustness.py` on the same models (fog, brightness and contrast are the ones of interest; noise and blur are reported too). Question: does feedback help under gain changes?
+
+c. C2(b), bottleneck width of C-fly's stage-3 message: new option `bottleneck` of `BandTowers` (default 4, the constant `BOTTLENECK`; with the default the state dict, initial weights and outputs are unchanged and the config hash does not see it), widths 2, 4, 6 and 8, each with and without `+explore.group_drop=0.25`, 30-epoch schedules (`train.epochs.eurosat=30`), seeds 0 and 1: 16 runs. Width 4 is C-fly itself and is the reference of each condition. Parameters and FLOPs are reported next to each run and must stay within 3% of C-fly.
+
+d. B (`gradual`, `gradual` with `width_ratio` 2.5, against B-null at 100 epochs, seeds 0 and 1): not launched before the user has seen the compute estimate and which pods already run it.
+
+Sign note on the A3 sign measurement (no Dale variant is built). The inhibitory fraction of trained A-fly feedback is measured in two ways on a short-trained A-fly model: the structural gate signs (fixed buffers, so training cannot change them) and the sign measured by the weight-graph analysis (BatchNorm gamma times the kernel sum), plus the direction in which feedback changes the stage's pre-BatchNorm drive on validation images. Purpose: to show whether the 51% (against 69% built in) belongs to the analysis rather than to the gate. It changes no verdict.
+
+Compute cap: 6 GPU-hours for everything above; the user is asked before it is exceeded.
+
+Predictions, written before any run:
+
+- (a) Step-1 accuracy of the base is 3 or more points below its final step.
+- (b) On gain corruptions (fog, brightness, contrast) the base and the no-feedback control are within 1 point of each other.
+- (c) A wider bottleneck raises the mean single-group-dropout accuracy by 2 to 5 points without group dropout in training and by about 0 with it.
+- (d) The lead of `gradual` over B-null shrinks to 0.5 to 1.5 points at 100 epochs.
+
+Comparisons. The pod checkpoints were trained on RTX 4090 pods and are evaluated here with this machine's code and numerics, so models inside one evaluation batch are comparable with each other; none of these numbers is compared with the A100 runs. The C runs are trained here, references and variants at the same schedule on the same machine.
