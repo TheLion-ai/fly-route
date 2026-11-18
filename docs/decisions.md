@@ -498,3 +498,23 @@ Predictions, from the 30-epoch screens and the 16 Nov test numbers:
 3. C-fly and C-null are within 5 points on the one-group mean, with the sign changing between seeds; C-fly is 1 to 4 points ahead on the gain/contrast mean.
 4. Clean accuracy of all four arms is within 0.5 points of each other.
 5. The one-group mean of a single arm varies by 5 to 20 points between seeds, so no ranking of C-fly against C-null rests on fewer than four seeds.
+
+### Results of C at 100 epochs on this machine (17 Nov, validation only, dev runs, one machine)
+
+All 16 runs of the entry above finished (18:11 to 23:15, about 5.1 GPU-hours, so about 10.7 spent in all, past the 6-hour cap with the user's approval), 0 NaN events, nothing dropped, re-run or re-matched. Records in `results/dev/`, none in `results/runs/`; evaluations in `results/dev_c/`. Run ids `<arm>-s{0,1,2,3}-train-<hash>` with hashes C-fly `7853c145`, C-null `70bcaa98`, C-dense-early `57878cc3`, C-dense-late `dd82001c`. Final-epoch validation accuracy of the records is 98.85 to 99.19 for all 16.
+
+Mean of seeds 0 to 3 (seeds 0 / 1 / 2 / 3 in the raw file `results/pilot/wave_C_100ep_raw.txt`), points, no group dropout in training:
+
+| | C-fly | C-null | C-dense-early | C-dense-late |
+|---|---|---|---|---|
+| Clean | 99.10 | 99.04 | 99.02 | 99.00 |
+| 1 group dropped, mean | 77.68 | 76.35 | 57.88 | 84.48 |
+| 1 group, worst | 60.56 | 43.06 | 44.38 | 51.75 |
+| 2 groups, mean | 52.48 | 51.41 | 40.24 | 63.24 |
+| Gain/contrast mean | 86.48 | 81.02 | 79.21 | 84.23 |
+
+Paired differences, C-fly minus control, per seed 0 / 1 / 2 / 3: one-group mean vs C-null -2.76 / +2.50 / -0.04 / +5.62 (mean +1.33), vs C-dense-early +19.79 / +15.54 / +21.56 / +22.33 (mean +19.8), vs C-dense-late -7.38 / -13.10 / -0.89 / -5.82 (mean -6.80). Gain/contrast vs C-null +1.58 / +6.83 / +5.29 / +8.15 (mean +5.46), vs C-dense-early +5.74 / +8.87 / +7.71 / +6.78 (mean +7.28), vs C-dense-late +4.13 / -0.26 / +1.02 / +4.14 (mean +2.26).
+
+Against the predictions written before the runs: (1) C-dense-late ahead of C-fly on the one-group mean by more than 3 points: holds on the mean (6.8) and in three seeds of four; in seed 2 the gap is 0.9. (2) C-fly ahead of C-dense-early by more than 10 points: holds in every seed (15.5 to 22.3). (3) C-fly and C-null within 5 points on the one-group mean with changing sign: holds on the mean (+1.3), signs -, +, -, +, but seed 3 is +5.6, just outside 5. The expected gain/contrast lead of 1 to 4 points over C-null was too low: it is 5.5 points and positive in all four seeds. (4) Clean accuracy within 0.5 of each other: holds (99.00 to 99.10). (5) Seed-to-seed range of one arm's one-group mean of 5 to 20 points: C-null 9.3, C-fly 6.8, C-dense-late 5.4, C-dense-early 3.5 (below the predicted range).
+
+Reading. C-fly is ahead of C-dense-early on every metric in every seed, and ahead of C-null on gain/contrast in every seed (by 5.5 on average) and on the worst single group (60.6 against 43.1; the worst group is a single draw per seed). On the mean one-group and two-group dropout it is level with C-null (+1.3 and +1.1; the one-group sign changes between seeds). It is ahead of C-dense-late on gain/contrast (+2.3, three seeds of four) and on the worst single group (60.6 against 51.8), and behind it on the one-group mean (-6.8) and the two-group mean (-10.8), with the one-group gap between 0.9 and 13.1 points depending on seed. Four seeds, one machine, validation only: these rank, they do not support significance claims, and no verdict changes. The pattern matches the 30-epoch screens (same ordering, same C-dense-late lead on dropped bands); longer training widened the C-fly lead on gain/contrast over C-null (3 to 5.5 points).
