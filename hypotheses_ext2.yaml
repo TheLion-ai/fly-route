@@ -1,0 +1,98 @@
+# Exploratory extension 2, Principle C: does mixing the colour pairs one stage later make C-fly more
+# robust to a missing colour group? Written 20 Nov 2026 before any run of the screen. Locked in
+# hypotheses_ext2.lock (sha256 of this file); never edit after the lock. Exploratory, validation
+# split only, no test set. The registered C verdicts of hypotheses.yaml are unchanged whatever
+# happens here. Everything not listed under `hypotheses:` is descriptive and is labelled so.
+version: 1
+status: exploratory
+
+design:
+  model: >
+    BandTowers with option model.mix_stage. mix_stage 2 is C-fly as registered: five channel-pure
+    stage-1 towers, stage 2 one block per row of the fixed 5x5 routing matrix (the two pure rows
+    read one tower, the three mixed rows read a pair), the stride-2 transition into stage 3, the
+    shared 4-channel bottleneck, the head. mix_stage 3 runs stage 2 as five independent per-tower
+    blocks (same widths rule, one tower in, one tower out) and applies the same routing matrix at
+    the start of stage 3: each row concatenates the stage-2 outputs of its towers and the
+    stride-2 transition reads that concatenation. The pure rows (visible, coastal/air) still read
+    one tower only; the bottleneck, the head and the group-dropout fill are unchanged.
+  arms:
+    R0: C-fly unchanged (mix_stage 2)
+    L1: C-fly with ++model.mix_stage=3 ++model.width_ratio=1.975 (the idea)
+    L2: C-null with ++model.mix_stage=3 ++model.width_ratio=1.975 (pure pair drawn per seed,
+      rejecting C-fly's pair, same code path and structure RNG as C-null)
+    R4: C-dense-late unchanged (reference)
+  widths: >
+    L1 and L2 use base width 20 and width ratio 1.975, so stage widths 20, 40, 78 against 20, 40,
+    80 of R0. The mixing stage alone changes parameters by +5.82% at equal FLOPs, so one width
+    knob (the ratio, 2.0 in C-fly) was added and set by scanning base widths 19 to 21 and ratios
+    1.9 to 2.0 on parameters and FLOPs only, before any training. Both budgets are within 3% of
+    R0: parameters +1.74%, FLOPs -2.27% (R4: +0.20%, -1.13%). The other candidate within 3% was
+    base width 21 with ratio 1.925, which also changes stage 1; the one that leaves stages 1 and
+    2 as in R0 was taken.
+  regime: >
+    Training with +explore.group_drop=0.25 for every arm (the registered group-dropout probability
+    of the earlier screens). No regime without group dropout.
+  schedule: shared harness, learning rate 0.05 of configs/harness.lr.yaml, no per-arm tuning;
+    stage 1 uses 30 epochs and seeds 0 and 1; stage 2 uses 100 epochs and seeds 0 to 7. No run
+    of R0 or R4 with 8 seeds and an identical config hash exists (the dev runs of the earlier
+    screens stop at seed 3 and carry other overrides), so nothing is reused.
+  evaluation: EuroSAT validation split, 2,700 images, eval batch 512 in fixed order, bf16
+  conditions:
+    clean: no change
+    one_group_mean: mean over the five groups of the accuracy with that group set to its training
+      mean (zero after normalization), via flyprior.eval.robustness.band_dropout; descriptive
+    one_group_worst: the lowest of those five accuracies; descriptive
+    two_groups_mean: the same mean over the ten pairs of groups; the metric of the gate, Y1, Y2
+      and Y3
+    one_group_noise: the dropped group replaced by i.i.d. N(0, 1) per pixel and band, generator
+      seed 1234 per condition; mean over the five groups; descriptive
+    haze: all 13 bands, normalized value plus 0.5 (half a training standard deviation of each
+      band); descriptive
+    one_group_haze: haze on every band, then the dropped group set to its training mean (a missing
+      band has nothing to haze); mean over the five groups; descriptive
+    raw_zero: not used, too unstable between seeds
+  statistics: paired bootstrap over seeds (flyprior.stats.bootstrap.diff, 10,000 resamples,
+    seed 0, 95% percentile interval), the unit being the seed, seeds aligned across arms
+  stage_1_gate: >
+    A spending decision, not a claim: no verdict is drawn from stage 1. Regime above, R0, L1, L2
+    and R4, seeds 0 and 1, 30 epochs. Pass only if the two-group mean of L1 exceeds that of R0 by
+    at least 2.0 points on seed 0 and on seed 1 separately. Otherwise stop and report.
+  stage_2: >
+    R0, L1, L2, R4, seeds 0 to 7, 100 epochs, 32 runs. Only after the gate passes and only inside
+    the stated GPU-hour budget.
+
+hypotheses:
+  - id: Y1
+    role: primary
+    claim: >
+      L1 (pair mixing at stage 3) beats R0 (pair mixing at stage 2) on the two-group mean
+      accuracy with the mean fill, without a loss of clean accuracy.
+    data: stage 2 only, all 32 runs, seeds 0 to 7; otherwise not tested
+    metric: two_groups_mean
+    comparison: L1 - R0
+    clean_condition: >
+      mean over seeds of (clean accuracy of L1 - clean accuracy of R0) >= -0.2, that is, L1 does
+      not lose more than 0.2 points of clean accuracy against R0
+    support: >
+      the paired mean difference is positive and its 95% interval excludes zero, and the clean
+      condition holds
+    inconclusive: not support, and the paired mean difference is positive
+    "null": otherwise
+  - id: Y2
+    role: secondary
+    claim: >
+      The fly pairing matters and not only late mixing: L1 beats L2 (the same late mixing with a
+      random pair of pure groups) on the two-group mean accuracy.
+    data: stage 2 only, all 32 runs, seeds 0 to 7; otherwise not tested
+    metric: two_groups_mean
+    comparison: L1 - L2
+    support: the paired mean difference is positive and its 95% interval excludes zero
+    inconclusive: not support, and the paired mean difference is positive
+    "null": otherwise
+  - id: Y3
+    role: descriptive
+    claim: >
+      The gap between L1 and the reference R4 (C-dense-late) on the two-group mean, with its
+      paired interval. No verdict is drawn.
+    comparison: L1 - R4

@@ -60,15 +60,22 @@ class BandTowers(nn.Module):
         bottleneck: int = BOTTLENECK,
         dm9: str = "off",
         dm9_mode: str = "subtractive",
+        mix_stage: int = 2,
+        width_ratio: float = 2.0,
     ):
         super().__init__()
         assert in_ch == 13
+        # Follow-up option (docs/decisions.md, 20 Nov, late mixing): the stage at which the gate
+        # matrix pairs the towers. 2 is C-fly; 3 runs stage 2 per tower and pairs them at the
+        # start of stage 3. `width_ratio` (2.0 = C-fly) is a width knob for matching that case.
+        assert mix_stage in (2, 3)
+        self.mix_stage = mix_stage
         # Follow-up option (docs/decisions.md, 17 Nov): channels of the shared stage-3 message.
         self.bottleneck = bottleneck
         if random_pure:
             pure = draw_pure(gen, pure)
         G = gate_matrix(pure)
-        w1, w2, w3 = stage_widths(base_width)
+        w1, w2, w3 = stage_widths(base_width, width_ratio)
         self.band_idx = [bands[g] for g in GROUP_NAMES]
         self.rows = [[j for j in range(5) if r[j]] for r in G]
         self.mixed = [len(r) == 2 for r in self.rows]
@@ -79,10 +86,18 @@ class BandTowers(nn.Module):
                 for b in self.band_idx
             ]
         )
-        self.stage2 = nn.ModuleList(
-            [stage(len(r) * w1, w2, 2, blocks_per_stage, depth) for r in self.rows]
-        )
-        self.transition = nn.ModuleList([ConvBlock(w2, w3, 2, depth) for _ in self.rows])
+        if mix_stage == 2:
+            self.stage2 = nn.ModuleList(
+                [stage(len(r) * w1, w2, 2, blocks_per_stage, depth) for r in self.rows]
+            )
+            self.transition = nn.ModuleList([ConvBlock(w2, w3, 2, depth) for _ in self.rows])
+        else:  # one stage-2 block per tower; the rows then pair their outputs in the transition
+            self.stage2 = nn.ModuleList(
+                [stage(w1, w2, 2, blocks_per_stage, depth) for _ in self.band_idx]
+            )
+            self.transition = nn.ModuleList(
+                [ConvBlock(len(r) * w2, w3, 2, depth) for r in self.rows]
+            )
         self.stage3 = nn.ModuleList()
         self.proj = nn.ModuleList()
         for _ in range(blocks_per_stage):
@@ -109,13 +124,24 @@ class BandTowers(nn.Module):
         # Built last, so that off or on, every other parameter draws the same random numbers.
         self.dm9 = None if dm9 == "off" else Dm9Pool([w1] * 5, dm9, dm9_mode)
 
-    def features(self, x: torch.Tensor) -> list[torch.Tensor]:
-        """One pooled feature vector per tower, in the order of the gate matrix's rows."""
+    def pre_mix(self, x: torch.Tensor) -> list[torch.Tensor]:
+        """Maps still channel-pure, one per band group, just before the gate matrix pairs them:
+        stage 1 for mix_stage 2, stage 2 for mix_stage 3."""
         s1 = [tower(x[:, idx]) for tower, idx in zip(self.stage1, self.band_idx)]
         if self.dm9 is not None:
             s1 = self.dm9(s1)
-        h = [blk(torch.cat([s1[j] for j in r], dim=1)) for blk, r in zip(self.stage2, self.rows)]
-        h = [t(y) for t, y in zip(self.transition, h)]
+        if self.mix_stage == 3:
+            return [blk(s) for blk, s in zip(self.stage2, s1)]
+        return s1
+
+    def features(self, x: torch.Tensor) -> list[torch.Tensor]:
+        """One pooled feature vector per tower, in the order of the gate matrix's rows."""
+        s = self.pre_mix(x)
+        if self.mix_stage == 3:
+            h = [t(torch.cat([s[j] for j in r], dim=1)) for t, r in zip(self.transition, self.rows)]
+        else:
+            h = [blk(torch.cat([s[j] for j in r], dim=1)) for blk, r in zip(self.stage2, self.rows)]
+            h = [t(y) for t, y in zip(self.transition, h)]
         z = torch.zeros_like(h[0][:, : self.bottleneck])
         for blocks, projs in zip(self.stage3, self.proj):
             z = z + sum(p(t) for p, t, m in zip(projs, h, self.mixed) if m)
