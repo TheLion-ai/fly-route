@@ -79,7 +79,7 @@ hypotheses:
       for both comparisons the paired mean difference is positive and its 95% interval excludes
       zero, and the clean condition holds
     inconclusive: not support, and both paired mean differences are positive
-    null: otherwise
+    "null": otherwise
   - id: X2
     role: secondary
     regime: B
@@ -96,4 +96,4 @@ hypotheses:
     support: >
       for that condition the paired mean difference is positive and its 95% interval excludes zero
     inconclusive: not support, and the paired mean difference is positive
-    null: otherwise
+    "null": otherwise
