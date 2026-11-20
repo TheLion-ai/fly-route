@@ -1,0 +1,77 @@
+# Exploratory extension, Principle C: a Dm9-like shared feedback unit across the colour towers.
+# Written 20 Nov 2026 before any run of the screen. Locked in hypotheses_ext.lock (sha256 of this
+# file); never edit after the lock. Exploratory, validation split only, no test set. The registered
+# C verdicts of hypotheses.yaml are unchanged whatever happens here. Everything not listed under
+# `hypotheses:` is descriptive and is labelled so.
+version: 1
+status: exploratory
+
+design:
+  model: >
+    BandTowers (C-fly) with option model.dm9. m_k is the channel mean of tower k's stage-1
+    output (k = 1..5, the five band groups); the pool P is a fixed 5x5 Gaussian blur (sigma 1,
+    reflect padding, no parameters) of the mean over towers of m_k; every tower's output becomes
+    T_k - a_k * P with a_k learned per channel, initialised at 0, sign free, no weight decay. The
+    pool sits between the stage-1 towers and the gate matrix routing them into stage 2.
+  arms:
+    R0: C-fly unchanged
+    R1: C-fly with the shared pool (model.dm9=shared)
+    R2: C-fly with self-feedback, T_k - a_k * blur(m_k), own tower only (model.dm9=self)
+    R3: C-fly with the shared pool taken from the next image of the batch, rolled by one in a fixed
+      order, also at evaluation (model.dm9=shuffled)
+    R4: C-dense-late unchanged (reference)
+    R5: optional, C-dense-late with the shared pool; not built, descriptive only
+  regimes:
+    B: training with +explore.group_drop=0.25 (primary)
+    A: standard harness, no group dropout (structural effect, descriptive)
+  schedule: shared harness, learning rate 0.05 of configs/harness.lr.yaml, no per-arm tuning;
+    stage 1 uses 30 epochs and seeds 0, 1; stage 2 uses 100 epochs and seeds 0 to 7
+  evaluation: EuroSAT validation split, 2,700 images, eval batch 512 in fixed order, bf16
+  conditions:
+    one_group_mean: mean over the five groups of the accuracy with that group set to its training
+      mean (zero after normalization), via flyprior.eval.robustness.band_dropout
+    two_groups_mean: the same over the ten pairs
+    raw_zero: dropped group set to raw intensity 0, (0 - mean_b) / std_b band by band
+    noise: dropped group replaced by i.i.d. N(0, 1) per pixel and band, generator seed 1234 per
+      condition
+    gain: all 13 bands, raw intensity times 0.7 and times 1.3
+    haze: all 13 bands, normalized value plus 0.5 (half a training standard deviation of each band)
+  statistics: paired bootstrap over seeds (flyprior.stats.bootstrap.diff, 10,000 resamples,
+    seed 0, 95% percentile interval), the unit being the seed, seeds aligned across arms
+  stage_1_gate: >
+    Regime B, R0 to R3, seeds 0 and 1, 30 epochs. Continue to stage 2 only if the one-group mean
+    (mean fill) of R1 exceeds that of R2 and that of R3 by at least 1.0 point, each on average
+    over the two seeds. Otherwise stop and report. A gate, not a test: no verdict is drawn from
+    stage 1.
+
+hypotheses:
+  - id: X1
+    role: primary
+    regime: B
+    claim: >
+      Under training with group dropout, the shared pool (R1) beats both self-feedback (R2) and
+      the shuffled pool (R3) on the one-group mean accuracy with the mean fill, without a loss of
+      clean accuracy.
+    data: stage 2 only, regime B, R0 to R3, seeds 0 to 7 (all 32 runs); otherwise not tested
+    metric: one_group_mean (mean fill)
+    comparisons: [R1 - R2, R1 - R3]
+    clean_condition: mean over seeds of (clean accuracy of R1 - clean accuracy of R0) >= -0.2
+    support: >
+      for both comparisons the paired mean difference is positive and its 95% interval excludes
+      zero, and the clean condition holds
+    inconclusive: not support, and both paired mean differences are positive
+    null: otherwise
+  - id: X2
+    role: secondary
+    regime: B
+    claim: >
+      Under training with group dropout, R1 loses less than R2 on the conditions it was not
+      trained on.
+    data: stage 2 only, regime B, R0 to R3, seeds 0 to 7; otherwise not tested
+    metric: >
+      untrained loss L = mean over the three conditions (one-group mean with raw_zero, one-group
+      mean with noise, haze) of (clean accuracy - accuracy under the condition), per seed
+    comparison: "R2 - R1 on L (a positive difference means R1 loses less)"
+    support: the paired mean difference is positive and its 95% interval excludes zero
+    inconclusive: not support, and the paired mean difference is positive
+    null: otherwise

@@ -13,6 +13,7 @@ from torch import nn
 
 from flyprior.models.backbone import Pyramid, stage, stage_widths
 from flyprior.models.blocks import ConvBlock, conv_bn
+from flyprior.models.dm9 import Dm9Pool
 
 GROUP_NAMES = ("visible", "red_edge", "nir", "swir", "coastal_atmos")
 BOTTLENECK = 4
@@ -57,6 +58,8 @@ class BandTowers(nn.Module):
         depth: int = 2,
         aux_weight: float = 0.0,
         bottleneck: int = BOTTLENECK,
+        dm9: str = "off",
+        dm9_mode: str = "subtractive",
     ):
         super().__init__()
         assert in_ch == 13
@@ -102,10 +105,15 @@ class BandTowers(nn.Module):
         if aux_weight:
             self.aux = nn.ModuleList([nn.Linear(w3, num_classes) for _ in self.rows])
         self.realization = {"gate_matrix": G, "pure_groups": sorted(pure)}
+        # Follow-up option (docs/decisions.md, 20 Nov): Dm9-like feedback between stage 1 and 2.
+        # Built last, so that off or on, every other parameter draws the same random numbers.
+        self.dm9 = None if dm9 == "off" else Dm9Pool([w1] * 5, dm9, dm9_mode)
 
     def features(self, x: torch.Tensor) -> list[torch.Tensor]:
         """One pooled feature vector per tower, in the order of the gate matrix's rows."""
         s1 = [tower(x[:, idx]) for tower, idx in zip(self.stage1, self.band_idx)]
+        if self.dm9 is not None:
+            s1 = self.dm9(s1)
         h = [blk(torch.cat([s1[j] for j in r], dim=1)) for blk, r in zip(self.stage2, self.rows)]
         h = [t(y) for t, y in zip(self.transition, h)]
         z = torch.zeros_like(h[0][:, : self.bottleneck])

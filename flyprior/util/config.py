@@ -174,6 +174,10 @@ def run_paths(cfg: RunCfg, overrides: list[str]) -> RunPaths:
     run_id = f"{cfg.arm}-s{cfg.seed}"
     if kind != "runs":
         run_id += f"-{cfg.job}-{config_hash(cfg)[:8]}"
+    sub = cfg.explore.get("out_subdir") if kind == "dev" else None
+    if sub:  # follow-up option (docs/decisions.md, 20 Nov): record and checkpoints under one folder
+        root = RESULTS / "dev" / sub
+        return RunPaths(run_id, kind, root / f"{run_id}.json", root / "checkpoints" / run_id)
     return RunPaths(
         run_id, kind, RESULTS / kind / f"{run_id}.json", RESULTS / "checkpoints" / run_id
     )
