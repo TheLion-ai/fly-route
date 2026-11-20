@@ -1,0 +1,9 @@
+[
+  {
+    "sha256": "304c4da06e13f5bcc9d71bd933f632ab64cc7f2089b4ef2e046901973c6e0a02",
+    "core_sha256": "119a079ab318d7f845c110f088ba38749e4bc3342760921b097dc8c88ef82440",
+    "amendments_sha256": [],
+    "git_sha": "7a8a623fab7c73db8d067394d70a93d71e0eef22",
+    "utc": "2026-11-20T21:10:14+00:00"
+  }
+]
