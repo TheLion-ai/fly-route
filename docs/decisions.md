@@ -549,3 +549,20 @@ Changes against the draft committed in d379c32: X1 (primary) now compares R1 wit
 Stage-2 budget set by me, as the user asked for a figure: 12.5 GPU-hours. Estimate: 32 runs of 100 epochs at about 13 s per epoch is 11.6 GPU-hours, plus about 0.3 for the evaluation. If R3 is dropped (24 runs) it is about 8.7. If the estimate or the running total exceeds 12.5, I stop and ask. Stage 1 is about 1 GPU-hour (8 runs of 30 epochs plus evaluation), outside that figure.
 
 Prediction for the gate, written before any run: it most likely fails (about 75% fail). The pool adds 100 parameters and starts at zero; with towers already trained with group dropout I expect R1, R2 and R3 to agree on the two-group mean within about 1.5 points, and R1 − R3 near 0 since a pool from the neighbouring image carries the same image-level statistics. The untrained mean is noisy (raw-zero and noise fills move accuracy by several points between seeds), so with two seeds a pass has a real chance by luck: both comparisons, both seeds and either of two metrics make this about 20 to 25%. A pass would therefore not be evidence by itself, which is why the gate is only a spending decision. I also expect the learned coefficients to stay small (mean absolute value below 0.1), and the clean accuracy of all arms within 0.3 points of R0.
+
+### Dm9 screen, stage 1 results and the gate (20 Nov, validation only, dev runs, one machine)
+
+Eight runs, R0 to R3 x seeds 0 and 1, regime B (group_drop 0.25), 30 epochs, written to `results/dev/c_dm9/` (records) and `results/dev/c_dm9/eval/` (evaluation); table in `results/dev/c_dm9/summary_stage1.md` (not tracked). About 6 minutes per run, about 0.8 GPU-hours with the evaluation. Hypotheses locked first (e11e953); nothing seen before the lock.
+
+Result: the gate FAILS, on both metrics, and the screen stops here. Stage 2 is not run.
+
+| metric | R1 - R2 (seed 0, seed 1) | R1 - R3 (seed 0, seed 1) |
+|---|---|---|
+| two-group mean | -0.83 (-0.42, -1.25) | -0.33 (-0.74, +0.07) |
+| untrained mean (raw-zero, noise, haze) | -3.41 (-3.75, -3.08) | -3.92 (-1.34, -6.50) |
+
+R1 is not ahead of either control; on both metrics it is below R2 on both seeds. Means over the two seeds (R0, R1, R2, R3): clean 98.93, 98.85, 98.94, 98.93; one-group mean 98.26, 98.24, 98.26, 98.29; two-group mean 92.93, 92.87, 93.70, 93.20; raw-zero 59.7, 56.5, 70.2, 65.3 (per seed 51 to 75, so the seed spread is larger than any arm difference); noise 74.7, 75.5, 75.6, 76.6; haze 83.5, 83.8, 80.3, 85.6. Budget: all arms within 0.09% of R0 in FLOPs and 0.008% in parameters. With two seeds the intervals in the table are not informative; none of it is a verdict.
+
+Against the predictions written before the runs: the gate failed as predicted. The three pool arms agree on the two-group mean within 0.9 points (predicted 1.5); R1 - R3 is -0.33 (predicted near 0); clean accuracy of all arms is within 0.07 of R0 (predicted 0.3). The coefficients stayed small except one: mean absolute a_k is 0.01 to 0.05 for every tower and arm, but 0.12 for the visible tower of R1 (max 0.24), above the 0.1 predicted, and with opposite mean sign on the two seeds. The untrained conditions swing by tens of points between seeds, as expected. The effective number of input band groups barely moves: the visible and red-edge towers stay at 1.0 (R1 1.13), the others at 2.4 to 2.9, the same as R0.
+
+Per the user's rule the screen stops here and is reported; no gate change, no extra seeds, no regime A, and no stage 2 were started. GPU spent on this task: about 0.8 hours; total on the project about 11.5.
