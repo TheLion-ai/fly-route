@@ -1,0 +1,100 @@
+{
+ "run_id": "C-dense-late-gd-s5",
+ "arm": "C-dense-late-gd",
+ "seed": 5,
+ "epochs": 100,
+ "split": "val",
+ "checkpoint": "final.pt (final epoch)",
+ "clean": 99.07407407407408,
+ "one_group_mean_fill": {
+  "mean": 98.72592592592592,
+  "worst": 98.33333333333333,
+  "per_group": {
+   "visible": 98.33333333333333,
+   "red_edge": 98.92592592592592,
+   "nir": 98.77777777777777,
+   "swir": 98.74074074074075,
+   "coastal_atmos": 98.85185185185185
+  }
+ },
+ "two_groups_mean_fill": 98.01851851851852,
+ "one_group_noise": {
+  "mean": 92.23703703703703,
+  "worst": 70.0,
+  "per_group": {
+   "visible": 97.55555555555556,
+   "red_edge": 98.77777777777777,
+   "nir": 70.0,
+   "swir": 96.07407407407408,
+   "coastal_atmos": 98.77777777777777
+  }
+ },
+ "haze": 93.77777777777777,
+ "one_group_haze": {
+  "mean": 91.75555555555556,
+  "worst": 88.25925925925925,
+  "per_group": {
+   "visible": 89.70370370370371,
+   "red_edge": 94.22222222222223,
+   "nir": 88.25925925925925,
+   "swir": 92.74074074074075,
+   "coastal_atmos": 93.85185185185185
+  }
+ },
+ "attribution": [
+  {
+   "share": {
+    "visible": 1.0,
+    "red_edge": 0.0,
+    "nir": 0.0,
+    "swir": 0.0,
+    "coastal_atmos": 0.0
+   },
+   "effective": 1.0
+  },
+  {
+   "share": {
+    "visible": 0.0,
+    "red_edge": 1.0,
+    "nir": 0.0,
+    "swir": 0.0,
+    "coastal_atmos": 0.0
+   },
+   "effective": 1.0
+  },
+  {
+   "share": {
+    "visible": 0.0,
+    "red_edge": 0.0,
+    "nir": 1.0,
+    "swir": 0.0,
+    "coastal_atmos": 0.0
+   },
+   "effective": 1.0
+  },
+  {
+   "share": {
+    "visible": 0.0,
+    "red_edge": 0.0,
+    "nir": 0.0,
+    "swir": 1.0,
+    "coastal_atmos": 0.0
+   },
+   "effective": 1.0
+  },
+  {
+   "share": {
+    "visible": 0.0,
+    "red_edge": 0.0,
+    "nir": 0.0,
+    "swir": 0.0,
+    "coastal_atmos": 1.0
+   },
+   "effective": 1.0
+  }
+ ],
+ "budget": {
+  "params": 1239241,
+  "flops": 1119320072
+ }
+}
