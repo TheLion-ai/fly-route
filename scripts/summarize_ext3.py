@@ -186,7 +186,12 @@ def main() -> None:
         "",
     ]
     if args.split == "test":
-        head += [f"**{line}**" if i == 0 else line for i, line in enumerate(HEADER_TEST)] + [""]
+        head += [f"**{line}**" if i == 0 else line for i, line in enumerate(HEADER_TEST)] + [
+            "The noise and haze conditions and the effective channels are in summary_val.md only: "
+            "the registered test path (scripts/evaluate_final.py) does not compute them and was "
+            "not modified.",
+            "",
+        ]
     note = "" if complete else f" INCOMPLETE: seeds {seeds} of {list(SEEDS)}."
     head += [
         f"Seeds {seeds[0]} to {seeds[-1]}, 100 epochs, final-epoch checkpoint, group dropout 0.25 "

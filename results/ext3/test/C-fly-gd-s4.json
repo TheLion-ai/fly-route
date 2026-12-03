@@ -1,0 +1,41 @@
+{
+ "run_id": "C-fly-gd-s4",
+ "arm": "C-fly-gd",
+ "seed": 4,
+ "checkpoint": "final.pt (final epoch)",
+ "test": {
+  "top1": 99.22222222222223,
+  "band_dropout": {
+   "one_group": {
+    "mean": 98.87407407407407,
+    "per_group": {
+     "visible": 98.74074074074075,
+     "red_edge": 98.88888888888889,
+     "nir": 98.74074074074075,
+     "swir": 98.85185185185185,
+     "coastal_atmos": 99.14814814814815
+    }
+   },
+   "two_groups": {
+    "mean": 90.84444444444445,
+    "per_pair": {
+     "visible+red_edge": 97.4074074074074,
+     "visible+nir": 97.33333333333333,
+     "visible+swir": 97.66666666666667,
+     "visible+coastal_atmos": 98.44444444444444,
+     "red_edge+nir": 43.55555555555556,
+     "red_edge+swir": 84.44444444444444,
+     "red_edge+coastal_atmos": 98.85185185185185,
+     "nir+swir": 93.51851851851852,
+     "nir+coastal_atmos": 98.48148148148148,
+     "swir+coastal_atmos": 98.74074074074075
+    }
+   }
+  },
+  "evaluated_at": "2026-12-03T14:03:12+00:00"
+ },
+ "budget": {
+  "params": 1236710,
+  "flops": 1132142400
+ }
+}
