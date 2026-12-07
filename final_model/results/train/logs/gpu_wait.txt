@@ -1,0 +1,8 @@
+2026-12-02T23:25:00 GPU busy (84,91,94 %), waiting
+2026-12-02T23:26:30 GPU busy (89,98,93 %), waiting
+2026-12-02T23:28:00 GPU busy (89,92,88 %), waiting
+2026-12-02T23:29:31 GPU busy (94,94,93 %), waiting
+2026-12-02T23:31:01 GPU busy (89,96,94 %), waiting
+2026-12-02T23:32:31 GPU busy (92,93,93 %), waiting
+2026-12-02T23:34:01 GPU busy (91,89,94 %), waiting
+2026-12-02T23:35:31 GPU busy (89,93,0 %), waiting

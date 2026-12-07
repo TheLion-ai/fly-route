@@ -1,0 +1,100 @@
+{
+ "run_id": "C-fly-gd-s7",
+ "arm": "C-fly-gd",
+ "seed": 7,
+ "epochs": 100,
+ "split": "val",
+ "checkpoint": "final.pt (final epoch)",
+ "clean": 99.07407407407408,
+ "one_group_mean_fill": {
+  "mean": 98.77037037037037,
+  "worst": 98.5925925925926,
+  "per_group": {
+   "visible": 98.5925925925926,
+   "red_edge": 98.70370370370371,
+   "nir": 98.66666666666667,
+   "swir": 98.77777777777777,
+   "coastal_atmos": 99.11111111111111
+  }
+ },
+ "two_groups_mean_fill": 91.52962962962962,
+ "one_group_noise": {
+  "mean": 71.62962962962963,
+  "worst": 11.222222222222221,
+  "per_group": {
+   "visible": 95.74074074074075,
+   "red_edge": 77.18518518518519,
+   "nir": 11.222222222222221,
+   "swir": 74.92592592592592,
+   "coastal_atmos": 99.07407407407408
+  }
+ },
+ "haze": 92.03703703703704,
+ "one_group_haze": {
+  "mean": 88.05925925925926,
+  "worst": 79.18518518518519,
+  "per_group": {
+   "visible": 84.51851851851852,
+   "red_edge": 92.11111111111111,
+   "nir": 79.18518518518519,
+   "swir": 93.37037037037037,
+   "coastal_atmos": 91.11111111111111
+  }
+ },
+ "attribution": [
+  {
+   "share": {
+    "visible": 1.0,
+    "red_edge": 0.0,
+    "nir": 0.0,
+    "swir": 0.0,
+    "coastal_atmos": 0.0
+   },
+   "effective": 1.0
+  },
+  {
+   "share": {
+    "visible": 0.0,
+    "red_edge": 0.0,
+    "nir": 0.0,
+    "swir": 0.0,
+    "coastal_atmos": 1.0
+   },
+   "effective": 1.0
+  },
+  {
+   "share": {
+    "visible": 0.0,
+    "red_edge": 0.3075311481952667,
+    "nir": 0.6517675518989563,
+    "swir": 0.04070126265287399,
+    "coastal_atmos": 0.0
+   },
+   "effective": 2.1639593489664697
+  },
+  {
+   "share": {
+    "visible": 0.0,
+    "red_edge": 0.340842604637146,
+    "nir": 0.5216633677482605,
+    "swir": 0.13749399781227112,
+    "coastal_atmos": 0.0
+   },
+   "effective": 2.6621559130958317
+  },
+  {
+   "share": {
+    "visible": 0.0,
+    "red_edge": 0.22245259582996368,
+    "nir": 0.6413899660110474,
+    "swir": 0.13615739345550537,
+    "coastal_atmos": 0.0
+   },
+   "effective": 2.4368304390996665
+  }
+ ],
+ "budget": {
+  "params": 1236710,
+  "flops": 1132142400
+ }
+}

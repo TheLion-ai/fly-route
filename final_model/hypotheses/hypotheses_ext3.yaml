@@ -1,0 +1,87 @@
+# Pre-specified extension 3, Principle C: all four designs trained with group dropout, eight seeds,
+# full epochs, validation first and the test set once at the end. Written 2 Dec 2026 before any
+# training run of this study. Locked in hypotheses_ext3.lock (sha256 of this file); never edit
+# after the lock. The registered C verdicts of hypotheses.yaml are unchanged whatever happens here.
+# Everything not listed under `hypotheses:` is descriptive and is labelled so.
+version: 1
+status: pre-specified extension
+
+design:
+  arms:
+    C-fly-gd: C-fly trained with group dropout
+    C-null-gd: C-null trained with group dropout
+    C-dense-early-gd: C-dense-early trained with group dropout
+    C-dense-late-gd: C-dense-late trained with group dropout
+  arm_files: >
+    configs/arm/<base>-gd.yaml, new files. Each is its base arm's file with the name changed and
+    one added key, explore.group_drop 0.25, so a run needs no command-line override and is a clean
+    run in the sense of flyprior/util/config.py (results/runs/, test-eligible). Model, width knobs,
+    matching file and budget are the base arm's: parameters and FLOPs are identical to the
+    registered arms (C-dense-late -1.13% FLOPs, C-dense-early +0.8% parameters, against C-fly).
+    No existing config file is edited. The runs carry post_freeze=true, so they are outside the
+    registered tables.
+  training: >
+    Group dropout with probability 0.25 per image (one band group chosen at random is set to its
+    training mean, zero after normalization), the p of the earlier screens, identical for the four
+    arms. Seeds 0 to 7 for every arm. 100 epochs (the harness default, not overridden). Learning
+    rate 0.05 (configs/harness.lr.yaml). All other settings of configs/harness.yaml. Launched with
+    arm, seed, post_freeze=true and wandb.mode=disabled only, one run at a time on one workstation.
+  checkpoint_rule: >
+    The FINAL-epoch checkpoint of each run (checkpoints/<run_id>/final.pt). No best-checkpoint
+    selection of any kind, no early stopping, no choice among checkpoints.
+  reuse: none. No earlier run has these arms at 100 epochs with group dropout.
+  test_once_rule: >
+    The test set is touched only through scripts/evaluate_final.py (flyprior/eval/final.py), once
+    per run, on the final-epoch checkpoint, after results/ext3/summary_val.md is committed. The
+    repo's guard is not modified or bypassed: the record's write-once test field is written by that
+    entrypoint and a second evaluation is refused by it. Nothing is re-run to improve a number. A
+    run that crashes is reported, not retried for results; a plain bug fix is logged in
+    docs/decisions.md with its reason.
+  evaluation_validation: >
+    After each run, on the validation split (2,700 images, split seed 0) with the code of
+    flyprior/eval/robustness.py: clean top-1; one group dropped (mean over the five groups, and the
+    worst group); two groups dropped (mean over the ten pairs); the dropped group set to its training
+    mean. Also, with scripts/dev_late_mix.py: one group replaced by N(0, 1) noise, generator seed
+    1234; haze of +0.5 standard deviation on every band, then one group dropped; and the effective
+    number of input band groups per tower (scripts/dev_c.py, first 256 validation images).
+  evaluation_test: >
+    Only what the registered evaluation path computes: clean top-1, one group dropped (mean and
+    per group, so the worst group), two groups dropped (mean). The noise condition, the haze
+    condition and the effective channels are computed on the validation split only; the registered
+    test path does not compute them and is not modified.
+  statistics: paired bootstrap over seeds (flyprior.stats.bootstrap.diff, 10,000 resamples, seed 0,
+    95% percentile interval), the unit being the seed, seeds aligned across arms. Differences are
+    each design minus C-fly. The validation split gives a preview; the verdict of record is the one
+    on the test split, by the same rule.
+  budget: stage 2 and 3 estimate 12.3 GPU-hours (32 runs of 100 epochs, 6.9 to 14.9 s per epoch
+    by arm, plus evaluations), against a stated limit of 13.
+
+hypotheses:
+  - id: Z1
+    role: primary
+    claim: >
+      Group dropout equalizes the designs: with group dropout in training, the one-group mean
+      accuracy of each design is within 1.0 point of C-fly's.
+    metric: one-group mean accuracy (mean over the five groups, dropped group at its training mean)
+    comparisons: [C-null - C-fly, C-dense-early - C-fly, C-dense-late - C-fly]
+    equivalence_band: 1.0 point, both sides
+    support: >
+      for all three comparisons the 95% paired-bootstrap interval of the difference lies inside
+      -1.0 to +1.0
+    "null": >
+      for at least one comparison the interval lies entirely outside -1.0 to +1.0 (the designs
+      differ by more than 1.0 point)
+    inconclusive: otherwise
+  - id: Z2
+    role: secondary
+    claim: >
+      Two-group mean accuracy of each design against C-fly. Paired differences with their 95%
+      intervals are reported; there is no threshold and no verdict.
+    metric: two-group mean accuracy (mean over the ten pairs)
+    comparisons: [C-null - C-fly, C-dense-early - C-fly, C-dense-late - C-fly]
+  - id: Z3
+    role: descriptive
+    claim: >
+      Clean top-1; one-group worst; one group replaced by noise; haze with one group dropped;
+      effective input band groups per tower. Reported with means, intervals and per-seed values.
+      No verdict is drawn. The noise, haze and effective-channel conditions are validation only.

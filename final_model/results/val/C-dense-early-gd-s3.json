@@ -1,0 +1,49 @@
+{
+ "run_id": "C-dense-early-gd-s3",
+ "arm": "C-dense-early-gd",
+ "seed": 3,
+ "epochs": 100,
+ "split": "val",
+ "checkpoint": "final.pt (final epoch)",
+ "clean": 99.11111111111111,
+ "one_group_mean_fill": {
+  "mean": 98.67407407407408,
+  "worst": 98.4074074074074,
+  "per_group": {
+   "visible": 98.4074074074074,
+   "red_edge": 98.66666666666667,
+   "nir": 98.81481481481481,
+   "swir": 98.74074074074075,
+   "coastal_atmos": 98.74074074074075
+  }
+ },
+ "two_groups_mean_fill": 88.9814814814815,
+ "one_group_noise": {
+  "mean": 36.97037037037037,
+  "worst": 11.407407407407407,
+  "per_group": {
+   "visible": 11.407407407407407,
+   "red_edge": 34.888888888888886,
+   "nir": 14.851851851851851,
+   "swir": 30.444444444444443,
+   "coastal_atmos": 93.25925925925925
+  }
+ },
+ "haze": 85.29629629629629,
+ "one_group_haze": {
+  "mean": 85.80740740740741,
+  "worst": 81.44444444444444,
+  "per_group": {
+   "visible": 84.96296296296296,
+   "red_edge": 91.03703703703704,
+   "nir": 86.0,
+   "swir": 85.5925925925926,
+   "coastal_atmos": 81.44444444444444
+  }
+ },
+ "attribution": null,
+ "budget": {
+  "params": 1246567,
+  "flops": 1134311040
+ }
+}

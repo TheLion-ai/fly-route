@@ -1,0 +1,100 @@
+2026-12-02T22:53:14 start C-fly-gd-s0
+2026-12-02T23:14:02 trained C-fly-gd-s0 exit 
+2026-12-02T23:14:33 start C-null-gd-s0
+2026-12-02T23:37:02 start C-fly-gd-s0
+2026-12-02T23:37:08 trained C-fly-gd-s0 exit 0
+2026-12-02T23:37:23 validated C-fly-gd-s0 exit 0
+2026-12-02T23:37:53 start C-null-gd-s0
+2026-12-02T23:37:59 trained C-null-gd-s0 exit 0
+2026-12-02T23:38:14 validated C-null-gd-s0 exit 0
+2026-12-02T23:38:45 start C-dense-early-gd-s0
+2026-12-02T23:47:54 trained C-dense-early-gd-s0 exit 0
+2026-12-02T23:48:05 validated C-dense-early-gd-s0 exit 0
+2026-12-02T23:48:38 start C-dense-late-gd-s0
+2026-12-03T00:11:16 trained C-dense-late-gd-s0 exit 0
+2026-12-03T00:11:32 validated C-dense-late-gd-s0 exit 0
+2026-12-03T00:12:02 start C-fly-gd-s1
+2026-12-03T00:32:37 trained C-fly-gd-s1 exit 0
+2026-12-03T00:32:52 validated C-fly-gd-s1 exit 0
+2026-12-03T00:33:25 start C-null-gd-s1
+2026-12-03T00:53:57 trained C-null-gd-s1 exit 0
+2026-12-03T00:54:12 validated C-null-gd-s1 exit 0
+2026-12-03T00:54:42 start C-dense-early-gd-s1
+2026-12-03T01:03:40 trained C-dense-early-gd-s1 exit 0
+2026-12-03T01:03:52 validated C-dense-early-gd-s1 exit 0
+2026-12-03T01:04:22 start C-dense-late-gd-s1
+2026-12-03T01:26:50 trained C-dense-late-gd-s1 exit 0
+2026-12-03T01:27:06 validated C-dense-late-gd-s1 exit 0
+2026-12-03T01:27:37 start C-fly-gd-s2
+2026-12-03T01:47:58 trained C-fly-gd-s2 exit 0
+2026-12-03T01:48:14 validated C-fly-gd-s2 exit 0
+2026-12-03T01:48:44 start C-null-gd-s2
+2026-12-03T02:09:06 trained C-null-gd-s2 exit 0
+2026-12-03T02:09:21 validated C-null-gd-s2 exit 0
+2026-12-03T02:09:51 start C-dense-early-gd-s2
+2026-12-03T02:18:49 trained C-dense-early-gd-s2 exit 0
+2026-12-03T02:19:01 validated C-dense-early-gd-s2 exit 0
+2026-12-03T02:19:31 start C-dense-late-gd-s2
+2026-12-03T02:42:00 trained C-dense-late-gd-s2 exit 0
+2026-12-03T02:42:17 validated C-dense-late-gd-s2 exit 0
+2026-12-03T02:42:47 start C-fly-gd-s3
+2026-12-03T03:03:09 trained C-fly-gd-s3 exit 0
+2026-12-03T03:03:24 validated C-fly-gd-s3 exit 0
+2026-12-03T03:03:54 start C-null-gd-s3
+2026-12-03T03:24:24 trained C-null-gd-s3 exit 0
+2026-12-03T03:24:39 validated C-null-gd-s3 exit 0
+2026-12-03T03:25:10 start C-dense-early-gd-s3
+2026-12-03T03:34:17 trained C-dense-early-gd-s3 exit 0
+2026-12-03T03:34:28 validated C-dense-early-gd-s3 exit 0
+2026-12-03T03:34:58 start C-dense-late-gd-s3
+2026-12-03T03:57:41 trained C-dense-late-gd-s3 exit 0
+2026-12-03T03:57:57 validated C-dense-late-gd-s3 exit 0
+2026-12-03T03:58:28 start C-fly-gd-s4
+2026-12-03T04:19:02 trained C-fly-gd-s4 exit 0
+2026-12-03T04:19:18 validated C-fly-gd-s4 exit 0
+2026-12-03T04:19:48 start C-null-gd-s4
+2026-12-03T04:40:21 trained C-null-gd-s4 exit 0
+2026-12-03T04:40:37 validated C-null-gd-s4 exit 0
+2026-12-03T04:41:07 start C-dense-early-gd-s4
+2026-12-03T04:50:13 trained C-dense-early-gd-s4 exit 0
+2026-12-03T04:50:24 validated C-dense-early-gd-s4 exit 0
+2026-12-03T04:50:54 start C-dense-late-gd-s4
+2026-12-03T05:13:36 trained C-dense-late-gd-s4 exit 0
+2026-12-03T05:13:52 validated C-dense-late-gd-s4 exit 0
+2026-12-03T05:14:23 start C-fly-gd-s5
+2026-12-03T05:34:56 trained C-fly-gd-s5 exit 0
+2026-12-03T05:35:12 validated C-fly-gd-s5 exit 0
+2026-12-03T05:35:42 start C-null-gd-s5
+2026-12-03T05:56:14 trained C-null-gd-s5 exit 0
+2026-12-03T05:56:29 validated C-null-gd-s5 exit 0
+2026-12-03T05:57:00 start C-dense-early-gd-s5
+2026-12-03T06:06:06 trained C-dense-early-gd-s5 exit 0
+2026-12-03T06:06:17 validated C-dense-early-gd-s5 exit 0
+2026-12-03T06:06:47 start C-dense-late-gd-s5
+2026-12-03T06:29:30 trained C-dense-late-gd-s5 exit 0
+2026-12-03T06:29:46 validated C-dense-late-gd-s5 exit 0
+2026-12-03T06:30:16 start C-fly-gd-s6
+2026-12-03T06:50:50 trained C-fly-gd-s6 exit 0
+2026-12-03T06:51:05 validated C-fly-gd-s6 exit 0
+2026-12-03T06:51:35 start C-null-gd-s6
+2026-12-03T07:12:10 trained C-null-gd-s6 exit 0
+2026-12-03T07:12:25 validated C-null-gd-s6 exit 0
+2026-12-03T07:12:55 start C-dense-early-gd-s6
+2026-12-03T07:22:01 trained C-dense-early-gd-s6 exit 0
+2026-12-03T07:22:13 validated C-dense-early-gd-s6 exit 0
+2026-12-03T07:22:43 start C-dense-late-gd-s6
+2026-12-03T07:45:27 trained C-dense-late-gd-s6 exit 0
+2026-12-03T07:45:43 validated C-dense-late-gd-s6 exit 0
+2026-12-03T07:46:13 start C-fly-gd-s7
+2026-12-03T08:06:47 trained C-fly-gd-s7 exit 0
+2026-12-03T08:07:02 validated C-fly-gd-s7 exit 0
+2026-12-03T08:07:33 start C-null-gd-s7
+2026-12-03T08:28:08 trained C-null-gd-s7 exit 0
+2026-12-03T08:28:23 validated C-null-gd-s7 exit 0
+2026-12-03T08:28:53 start C-dense-early-gd-s7
+2026-12-03T08:38:00 trained C-dense-early-gd-s7 exit 0
+2026-12-03T08:38:12 validated C-dense-early-gd-s7 exit 0
+2026-12-03T08:38:42 start C-dense-late-gd-s7
+2026-12-03T09:01:25 trained C-dense-late-gd-s7 exit 0
+2026-12-03T09:01:41 validated C-dense-late-gd-s7 exit 0
+2026-12-03T09:01:41 ALL DONE

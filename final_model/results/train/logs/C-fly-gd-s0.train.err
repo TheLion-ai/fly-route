@@ -1,0 +1,2 @@
+W1202 23:37:03.850000 26476 Lib\site-packages\torch\utils\flop_counter.py:113] triton not found; flop counting will not work for triton kernels
+2026-12-02 23:37:06.822 | INFO     | flyprior.train.loop:train:191 - C-fly-gd-s0: already finished

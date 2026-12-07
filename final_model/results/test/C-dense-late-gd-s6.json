@@ -1,0 +1,41 @@
+{
+ "run_id": "C-dense-late-gd-s6",
+ "arm": "C-dense-late-gd",
+ "seed": 6,
+ "checkpoint": "final.pt (final epoch)",
+ "test": {
+  "top1": 99.22222222222223,
+  "band_dropout": {
+   "one_group": {
+    "mean": 98.97777777777779,
+    "per_group": {
+     "visible": 98.5925925925926,
+     "red_edge": 98.96296296296296,
+     "nir": 99.07407407407408,
+     "swir": 99.22222222222223,
+     "coastal_atmos": 99.03703703703704
+    }
+   },
+   "two_groups": {
+    "mean": 98.14074074074072,
+    "per_pair": {
+     "visible+red_edge": 97.29629629629629,
+     "visible+nir": 96.0,
+     "visible+swir": 97.81481481481481,
+     "visible+coastal_atmos": 98.4074074074074,
+     "red_edge+nir": 98.03703703703704,
+     "red_edge+swir": 98.74074074074075,
+     "red_edge+coastal_atmos": 98.66666666666667,
+     "nir+swir": 98.37037037037037,
+     "nir+coastal_atmos": 98.92592592592592,
+     "swir+coastal_atmos": 99.14814814814815
+    }
+   }
+  },
+  "evaluated_at": "2026-12-03T14:06:48+00:00"
+ },
+ "budget": {
+  "params": 1239241,
+  "flops": 1119320072
+ }
+}

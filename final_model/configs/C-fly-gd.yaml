@@ -1,0 +1,16 @@
+# @package _global_
+# Ext. 3 (docs/decisions.md): C-fly trained with group dropout; every other setting is C-fly's.
+defaults:
+  - /eurosat_groups
+  - _self_
+arm: C-fly-gd
+principle: C
+dataset: eurosat
+model:
+  type: band_towers
+  base_width: 20
+  blocks_per_stage: 1
+match:
+  target: null
+explore:
+  group_drop: 0.25            # Ext. 3: group dropout in training, same p as the earlier screens
