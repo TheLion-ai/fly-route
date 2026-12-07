@@ -1,0 +1,62 @@
+# Frozen FlyPrior v3 pre-registration for Family A (derived from hypotheses_v3_draft.yaml).
+version: 3
+pilot_seeds:
+- 100
+- 101
+confirm_seeds:
+- 0
+- 1
+- 2
+- 3
+- 4
+- 5
+- 6
+- 7
+alpha: 0.05
+correction: holm_bonferroni_per_family
+ci:
+  method: bootstrap_percentile
+  n: 10000
+  paired_by_seed: true
+mdd:
+  n: 8
+  power: 0.8
+hypotheses:
+- id: H-A1a
+  family: A
+  kind: parity_and_superiority
+  regime: A1
+  dataset: cifar100
+  metric: val/top1
+  arm: A-fly
+  superior_to:
+  - A-ff-params
+  parity_with: A-ff-flops
+  parity_margin_pts: 0.75
+- id: H-A1b
+  family: A
+  kind: superiority
+  regime: A1
+  datasets:
+  - cifar100c
+  - cifar100_occluded
+  metrics:
+  - cifar100c_abs_mca
+  - cifar100_occluded_top1
+  arm: A-fly
+  against:
+  - A-ff-flops
+  - A-stateless-mod
+  - A-null-sign
+- id: H-A1c
+  family: A
+  kind: superiority
+  regime: A2
+  dataset: tiny_imagenet_saccade_clutter
+  metrics:
+  - acc_t4
+  - delta_t
+  arm: A-fly
+  against:
+  - A-ff-flops
+  - A-stateless-mod

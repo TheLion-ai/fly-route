@@ -1,0 +1,48 @@
+# Frozen FlyPrior v3 pre-registration for Family B (derived from hypotheses_v3_draft.yaml).
+version: 3
+pilot_seeds:
+- 100
+- 101
+confirm_seeds:
+- 0
+- 1
+- 2
+- 3
+- 4
+- 5
+- 6
+- 7
+alpha: 0.05
+correction: holm_bonferroni_per_family
+ci:
+  method: bootstrap_percentile
+  n: 10000
+  paired_by_seed: true
+mdd:
+  n: 8
+  power: 0.8
+hypotheses:
+- id: H-B1
+  family: B
+  kind: pareto_superiority
+  regimes:
+  - B2
+  - B1
+  datasets:
+  - cityscapes_or_ade20k
+  - tiny_imagenet
+  arm: B-fly
+  against_thin:
+    arms:
+    - B-pyramid
+    metrics:
+    - boundary_iou
+    - miou_thin
+    - miou
+  against_large:
+    arms:
+    - B-anti-fly
+    - B-uniform
+    metrics:
+    - miou_large
+    - scale_mean

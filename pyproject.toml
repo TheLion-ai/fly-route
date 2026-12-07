@@ -3,6 +3,7 @@ name = "flyprior"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
+    "datasets>=5.2.0",
     "hydra-core>=1.3.8",
     "loguru>=0.7.3",
     "matplotlib>=3.11.2",
@@ -17,6 +18,8 @@ dependencies = [
     "torch>=2.15.0",
     "torchvision>=0.29.2",
     "tqdm>=4.70.1",
+    "trackio>=0.46.0",
+    "umap-learn>=0.6.0",
     "wandb>=0.31.0",
 ]
 
