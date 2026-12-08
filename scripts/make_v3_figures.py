@@ -13,10 +13,12 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Generate v3 figures from results/v3/<grid>")
     p.add_argument("--grid", required=True)
     p.add_argument("--regime", required=True, choices=["A1", "A2", "B1", "B2", "C1", "C2"])
+    p.add_argument("--base-dir", type=Path, default=V3_ROOT)
     p.add_argument("--out", type=Path, default=None)
     args = p.parse_args()
 
-    out_dir = args.out or (Path(V3_ROOT) / args.grid / "figures")
+    base_dir = Path(args.base_dir)
+    out_dir = args.out or (base_dir / args.grid / "figures")
     out_dir.mkdir(parents=True, exist_ok=True)
 
     bars_map = {
@@ -52,11 +54,13 @@ def main() -> None:
             ("val/band_drop", "Drop"),
         ],
     }
-    fig = plot_pilot_curves_and_bars(args.grid, metric_bars=bars_map[args.regime])
+    fig = plot_pilot_curves_and_bars(
+        args.grid, metric_bars=bars_map[args.regime], base_dir=base_dir
+    )
     for ext in ("png", "svg"):
         fig.savefig(out_dir / f"summary.{ext}", dpi=200)
 
-    for run in find_runs(grid=args.grid):
+    for run in find_runs(grid=args.grid, base_dir=base_dir):
         xfig = plot_xai_summary(run)
         xfig.savefig(out_dir / f"xai_{run.parent.name}_{run.name}.png", dpi=200)
 

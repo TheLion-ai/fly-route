@@ -36,6 +36,9 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--hypotheses", type=Path, default=ROOT / "configs" / "hypotheses_v3_draft.yaml")
     p.add_argument("--family", choices=["A", "B", "C"], default=None)
+    p.add_argument(
+        "--tag", default="", help="Optional suffix tag, e.g. 'rev' -> hypotheses_v3_C_rev"
+    )
     p.add_argument("--root", type=Path, default=ROOT)
     p.add_argument("--dry-run", action="store_true")
     args = p.parse_args()
@@ -46,6 +49,8 @@ def main() -> None:
         sys.exit(f"Budget match failed for arms: {failed}")
 
     suffix = f"_{args.family}" if args.family else ""
+    if args.tag:
+        suffix = f"{suffix}_{args.tag.lstrip('_')}"
     yaml_target = args.root / f"hypotheses_v3{suffix}.yaml"
     lock_target = args.root / f"hypotheses_v3{suffix}.lock"
     raw = (

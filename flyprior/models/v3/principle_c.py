@@ -4,12 +4,13 @@ Implements SPEC_v3.md Section 2.3 and Section 4.1:
 - Works on both 13-band m-eurosat and 12-band m-bigearthnet Sentinel-2 inputs.
 - C-fly:
   - Stage 1: 5 disjoint pure convolutional towers at full resolution HxW.
-  - visible splits into 2 pure private branches (`lowpass` and `contrast`) + 1 shared branch.
-  - swir runs as a 2nd pure sensor route.
-  - Stage 2: remaining 3 groups mix in pairs via retinotopic gated opponency:
+  - visible splits after Stage 1 into 2 pure private branches (`lowpass` and `contrast`), with
+    no raw shared leak into mixed towers (`share_branch=False`).
+  - coastal_atmos runs as the 2nd pure sensor route (lowest inter-group correlation, 4a1c02e).
+  - Stage 2: remaining 3 land groups (`red_edge`, `nir`, `swir`) mix in pairs via retinotopic
+    gated opponency:
       m_ij = GroupNorm(W_opp [s_i, s_j, s_i - s_j])
       h_in_ij = Proj(s_i + s_j) + gamma_ij * tanh(m_ij),   gamma_ij init = 0.1
-    plus shared visible branch concatenated cleanly.
   - Stage 3: normalized Switchboard Bottleneck (BOTTLENECK=4) exchanged ONLY among mixed towers
     with learned GAP reception gates; pure routes stay 100% independent until linear readout.
 - Controls:
@@ -65,8 +66,9 @@ class SwitchboardC(nn.Module):
         blocks_per_stage: int = 1,
         bands: dict[str, list[int]],
         branch_group: str = "visible",
-        pure_sensor: str = "swir",
+        pure_sensor: str = "coastal_atmos",
         random_roles: bool = False,
+        share_branch: bool = False,
         depth: int = 2,
         width_ratio: float = 2.0,
         gamma_init: float = 0.1,
@@ -75,26 +77,28 @@ class SwitchboardC(nn.Module):
         if random_roles:
             perm = torch.randperm(len(GROUP_NAMES), generator=gen, device="cpu").tolist()
             roles = [GROUP_NAMES[i] for i in perm]
-            # Reject physical (visible, swir) pair assignment
-            if roles[0] == branch_group and roles[1] == pure_sensor:
+            # Reject physical {branch_group, pure_sensor} pair regardless of order
+            if {roles[0], roles[1]} == {branch_group, pure_sensor}:
                 roles[1], roles[2] = roles[2], roles[1]
             branch_group, pure_sensor = roles[0], roles[1]
 
         w1, w2, w3 = stage_widths(base_width, width_ratio)
         self.widths = [w1, w2, w3]
+        self.share_branch = share_branch
         self.band_idx = [bands[g] for g in GROUP_NAMES]
         self.branch_idx = GROUP_NAMES.index(branch_group)
         self.sensor_idx = GROUP_NAMES.index(pure_sensor)
         rest = [i for i in range(5) if i not in (self.branch_idx, self.sensor_idx)]
         self.mixed_pairs = list(itertools.combinations(rest, 2))
 
-        # Split branch group's stage-1 output into (lowpass, contrast, shared)
-        cuts = [round(k * w1 / 3) for k in range(4)]
+        # Split branch group's full stage-1 output into pure private branches (lowpass, contrast)
+        n_splits = 3 if share_branch else 2
+        cuts = [round(k * w1 / n_splits) for k in range(n_splits + 1)]
         self.slices = [slice(a, b) for a, b in zip(cuts, cuts[1:])]
-        self.branch_ops = ["lowpass", "contrast", "identity"]
-        vis_shared_ch = self.slices[2].stop - self.slices[2].start
+        self.branch_ops = ["lowpass", "contrast"] + (["identity"] if share_branch else [])
+        vis_shared_ch = (self.slices[2].stop - self.slices[2].start) if share_branch else 0
 
-        # Stage 1: 5 disjoint pure towers at full resolution (split stem vs block for branch ops)
+        # Stage 1: 5 disjoint pure towers at full resolution
         self.stage1_stem = nn.ModuleList([conv_bn(len(b), w1) for b in self.band_idx])
         self.stage1 = nn.ModuleList(
             [stage(w1, w1, 1, blocks_per_stage, depth) for _ in self.band_idx]
@@ -153,6 +157,7 @@ class SwitchboardC(nn.Module):
         self.realization = {
             "branch_group": branch_group,
             "pure_sensor": pure_sensor,
+            "share_branch": share_branch,
             "mixed_pairs": [[GROUP_NAMES[i], GROUP_NAMES[j]] for i, j in self.mixed_pairs],
             "widths": self.widths,
         }
@@ -160,17 +165,18 @@ class SwitchboardC(nn.Module):
     def features(self, x: torch.Tensor) -> list[torch.Tensor]:
         stems = [stem(x[:, idx]) for stem, idx in zip(self.stage1_stem, self.band_idx)]
         s1 = [blk(st) for blk, st in zip(self.stage1, stems)]
-        # Apply lowpass (luminance) and local contrast right after the branch conv_bn stem
-        b_stem = stems[self.branch_idx]
+        # Apply lowpass (luminance) and local contrast after the full pure Stage 1 tower
         b_out = s1[self.branch_idx]
-        b_lp = OPS["lowpass"](b_stem[:, self.slices[0]]).to(b_out.dtype)
-        b_ct = OPS["contrast"](b_stem[:, self.slices[1]]).to(b_out.dtype)
-        b_sh = b_out[:, self.slices[2]]
+        b_lp = OPS["lowpass"](b_out[:, self.slices[0]]).to(b_out.dtype)
+        b_ct = OPS["contrast"](b_out[:, self.slices[1]]).to(b_out.dtype)
 
         s2_inputs = [s1[self.sensor_idx], b_lp, b_ct]
         for opp, (i, j) in zip(self.opponency, self.mixed_pairs):
             h_ij = opp(s1[i], s1[j])
-            s2_inputs.append(torch.cat([h_ij, b_sh], dim=1))
+            if self.share_branch:
+                s2_inputs.append(torch.cat([h_ij, b_out[:, self.slices[2]]], dim=1))
+            else:
+                s2_inputs.append(h_ij)
 
         h = [blk(inp) for blk, inp in zip(self.stage2, s2_inputs)]
         h = [tr(y) for tr, y in zip(self.transition, h)]

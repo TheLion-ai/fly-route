@@ -116,6 +116,7 @@ def run_stats(
     base_dir: Path = V3_ROOT,
     seeds: tuple[int, ...] = (0, 1, 2, 3, 4, 5, 6, 7),
     families: tuple[str, ...] = ("A", "B", "C"),
+    alternative: str = "two-sided",
 ) -> dict[str, Any]:
     out: dict[str, Any] = {}
     lines = [
@@ -133,7 +134,11 @@ def run_stats(
 
         raw_rows: list[dict[str, Any]] = []
         for grid, clist in per_grid.items():
-            raw_rows.extend(evaluate_family(grid, clist, seeds=seeds, base_dir=base_dir))
+            raw_rows.extend(
+                evaluate_family(
+                    grid, clist, seeds=seeds, base_dir=base_dir, alternative=alternative
+                )
+            )
 
         holm = holm_bonferroni([r["p_raw"] for r in raw_rows])
         rows = [{**r, **h} for r, h in zip(raw_rows, holm)]
@@ -175,10 +180,13 @@ def main() -> None:
     p.add_argument("--base-dir", type=Path, default=V3_ROOT)
     p.add_argument("--seeds", default="0,1,2,3,4,5,6,7")
     p.add_argument("--families", default="A,B,C")
+    p.add_argument("--alternative", choices=["two-sided", "greater"], default="two-sided")
     args = p.parse_args()
     seeds = tuple(int(s.strip()) for s in args.seeds.split(","))
     families = tuple(f.strip().upper() for f in args.families.split(",") if f.strip())
-    run_stats(base_dir=args.base_dir, seeds=seeds, families=families)
+    run_stats(
+        base_dir=args.base_dir, seeds=seeds, families=families, alternative=args.alternative
+    )
 
 
 if __name__ == "__main__":

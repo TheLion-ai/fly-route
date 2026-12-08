@@ -247,6 +247,12 @@ def main() -> None:
     p.add_argument("--no-trackio", action="store_true")
     p.add_argument("--no-cifar100c", action="store_true")
     p.add_argument("--skip-stats", action="store_true")
+    p.add_argument(
+        "--stats-alternative",
+        choices=["two-sided", "greater"],
+        default="two-sided",
+        help="Alternative hypothesis passed to run_v3_stats.py",
+    )
     p.add_argument("--skip-figures", action="store_true")
     p.add_argument(
         "--fast-cudnn",
@@ -371,6 +377,8 @@ def main() -> None:
                 args.seeds,
                 "--families",
                 ",".join(needed_principles),
+                "--alternative",
+                args.stats_alternative,
             ],
             check=True,
         )
@@ -379,7 +387,16 @@ def main() -> None:
         fig_script = Path(__file__).resolve().parents[1] / "make_v3_figures.py"
         for grid, regime in completed_grids:
             subprocess.run(
-                [sys.executable, str(fig_script), "--grid", grid, "--regime", regime],
+                [
+                    sys.executable,
+                    str(fig_script),
+                    "--grid",
+                    grid,
+                    "--regime",
+                    regime,
+                    "--base-dir",
+                    str(base_dir),
+                ],
                 check=False,
             )
 

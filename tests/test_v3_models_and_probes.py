@@ -164,3 +164,44 @@ def test_v3_modulator_wd_and_a2_ff_frame_avg():
         m_ff, x_seq, y, mean=mean, std=std, batch_size=2, steps=4, sequential=True
     )
     assert "acc_t4" in metrics and "delta_t" in metrics
+
+
+def test_switchboard_c_pure_route_isolation_and_no_visible_leak():
+    from flyprior.models.v3.principle_c import SwitchboardC
+
+    m_fly = build_v3_model("C-fly", in_ch=13, num_classes=10, seed=0, bands=EUROSAT_BANDS)
+    assert isinstance(m_fly, SwitchboardC)
+    assert m_fly.realization["branch_group"] == "visible"
+    assert m_fly.realization["pure_sensor"] == "coastal_atmos"
+    assert m_fly.realization["share_branch"] is False
+    assert set(map(tuple, m_fly.realization["mixed_pairs"])) == {
+        ("red_edge", "nir"),
+        ("red_edge", "swir"),
+        ("nir", "swir"),
+    }
+
+    # Perturbing visible or coastal_atmos must NOT change any of the 3 mixed tower features
+    m_fly.eval()
+    x0 = torch.randn(2, 13, 64, 64)
+    x_vis = x0.clone()
+    x_vis[:, EUROSAT_BANDS["visible"]] += 5.0
+    x_coast = x0.clone()
+    x_coast[:, EUROSAT_BANDS["coastal_atmos"]] -= 4.0
+    with torch.no_grad():
+        f0 = m_fly.features(x0)
+        f_vis = m_fly.features(x_vis)
+        f_coast = m_fly.features(x_coast)
+
+    # Routes: [0: coastal_atmos, 1: vis_lowpass, 2: vis_contrast, 3..5: mixed land pairs]
+    assert torch.equal(f0[0], f_vis[0])
+    for idx in (3, 4, 5):
+        assert torch.equal(f0[idx], f_vis[idx])
+        assert torch.equal(f0[idx], f_coast[idx])
+    assert torch.equal(f0[1], f_coast[1]) and torch.equal(f0[2], f_coast[2])
+
+    # C-null must reject both orderings of {"visible", "coastal_atmos"} across seeds
+    for s in range(25):
+        m_null = build_v3_model("C-null", in_ch=13, num_classes=10, seed=s, bands=EUROSAT_BANDS)
+        pair = {m_null.realization["branch_group"], m_null.realization["pure_sensor"]}
+        assert pair != {"visible", "coastal_atmos"}
+

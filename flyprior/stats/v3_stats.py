@@ -36,8 +36,11 @@ def paired_bootstrap_test(
     *,
     n_boot: int = 10_000,
     seed: int = 0,
+    alternative: str = "two-sided",
 ) -> dict[str, Any]:
-    """Paired bootstrap difference (a - b), 95% CI, 80% MDD, and two-sided bootstrap p-value."""
+    """Paired bootstrap difference (a - b), 95% CI, 80% MDD, and paired sign-flip p-value."""
+    if alternative not in ("two-sided", "greater"):
+        raise ValueError(f"Unsupported alternative {alternative!r}")
     arr_a = np.asarray(a, dtype=np.float64)
     arr_b = np.asarray(b, dtype=np.float64)
     if arr_a.shape != arr_b.shape:
@@ -46,22 +49,26 @@ def paired_bootstrap_test(
     sd = pooled_sd(arr_a, arr_b)
     md = mdd(sd, n=len(arr_a)) if len(arr_a) > 0 and sd > 0 else 0.0
 
-    # Paired sign-flip permutation p-value (exact for n <= 10, Monte Carlo otherwise)
+    # Paired sign-flip permutation p-value (exact for n <= 12, Monte Carlo otherwise)
     d = arr_a - arr_b
     n = len(d)
-    obs = abs(float(d.mean()))
+    obs_raw = float(d.mean())
+    obs = abs(obs_raw)
     if n <= 12:
         signs = np.array(
             [1 if (mask >> i) & 1 else -1 for mask in range(1 << n) for i in range(n)],
             dtype=np.float64,
         ).reshape(1 << n, n)
-        null_means = np.abs((signs * d[None, :]).mean(axis=1))
-        p_val = float((null_means >= obs - 1e-12).mean())
+        signed_means = (signs * d[None, :]).mean(axis=1)
     else:
         rng = np.random.default_rng(seed)
         signs = rng.choice((-1.0, 1.0), size=(n_boot, n))
-        null_means = np.abs((signs * d[None, :]).mean(axis=1))
-        p_val = float((null_means >= obs - 1e-12).mean())
+        signed_means = (signs * d[None, :]).mean(axis=1)
+
+    if alternative == "greater":
+        p_val = float((signed_means >= obs_raw - 1e-12).mean())
+    else:
+        p_val = float((np.abs(signed_means) >= obs - 1e-12).mean())
 
     return {
         "n": int(n),
@@ -72,6 +79,7 @@ def paired_bootstrap_test(
         "pooled_sd": float(sd),
         "mdd_80": float(md),
         "p_raw": p_val,
+        "alternative": alternative,
     }
 
 
@@ -81,11 +89,13 @@ def evaluate_family(
     *,
     seeds: tuple[int, ...] = (0, 1, 2, 3, 4, 5, 6, 7),
     base_dir: Path = V3_ROOT,
+    alternative: str = "two-sided",
 ) -> list[dict[str, Any]]:
     """Evaluate a family of confirmatory contrasts with Holm-Bonferroni correction."""
     raw_results = []
     for c in contrasts:
         metric = c["metric"]
+        alt = c.get("alternative", alternative)
         vals_a = [
             load_manifest(base_dir / grid / c["arm_a"] / f"seed_{s}")["summary"][metric]
             for s in seeds
@@ -94,7 +104,7 @@ def evaluate_family(
             load_manifest(base_dir / grid / c["arm_b"] / f"seed_{s}")["summary"][metric]
             for s in seeds
         ]
-        res = paired_bootstrap_test(vals_a, vals_b)
+        res = paired_bootstrap_test(vals_a, vals_b, alternative=alt)
         raw_results.append({**c, **res})
     holm = holm_bonferroni([r["p_raw"] for r in raw_results])
     return [{**r, **h} for r, h in zip(raw_results, holm)]

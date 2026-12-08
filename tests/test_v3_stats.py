@@ -21,4 +21,11 @@ def test_paired_bootstrap_test():
     out = paired_bootstrap_test(a, b)
     assert out["mean_diff"] > 2.5
     assert out["ci95"][0] > 0.0
-    assert out["p_raw"] < 0.01
+    assert abs(out["p_raw"] - 2 / 256) < 1e-9
+
+    out_dir = paired_bootstrap_test(a, b, alternative="greater")
+    assert abs(out_dir["p_raw"] - 1 / 256) < 1e-9
+    # At n=8 with m=10 directional contrasts, 8/8 win rejects Holm-Bonferroni (0.0391 <= 0.05)
+    holm10 = holm_bonferroni([out_dir["p_raw"]] + [0.5] * 9)
+    assert holm10[0]["reject"] is True
+
