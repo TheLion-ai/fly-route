@@ -132,6 +132,7 @@ class V3RunTracker:
         trackio_dir: Path = TRACKIO_DIR,
         space_id: str | None = None,
         enabled: bool = True,
+        prereg_lock: Path | None = None,
     ):
         if phase not in PHASES:
             raise ValueError(f"phase must be one of {PHASES}, got {phase!r}")
@@ -153,7 +154,7 @@ class V3RunTracker:
         self.manifest = load_manifest(self.dir) if path.exists() else {}
         self.manifest.update(
             name=self.name, grid=grid, **self.tags, config=self.config,
-            git_sha=git_sha(), prereg_hash=prereg_hash(principle=principle),
+            git_sha=git_sha(), prereg_hash=prereg_hash(prereg_lock, principle=principle),
         )  # fmt: skip
         self.manifest.setdefault("summary", {})
         self.manifest.setdefault("timestamps", {"started": now()})

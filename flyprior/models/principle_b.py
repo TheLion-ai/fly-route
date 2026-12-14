@@ -37,8 +37,17 @@ class Exchange(nn.Module):
     wide-field neurons work this way: one neuron sums the inputs of many columns.
     """
 
-    def __init__(self, widths: list[int], neighbours: bool = False, pool_down: bool = False):
+    def __init__(
+        self,
+        widths: list[int],
+        neighbours: bool = False,
+        pool_down: bool = False,
+        fine_gate: str = "none",
+    ):
         super().__init__()
+        if fine_gate not in ("none", "global", "spatial"):
+            raise ValueError(f"Unknown fine-scale gate: {fine_gate}")
+        self.fine_gate = fine_gate
         self.paths = nn.ModuleList()
         for j, wj in enumerate(widths):
             row = nn.ModuleList()
@@ -60,6 +69,14 @@ class Exchange(nn.Module):
                     steps.append(conv_bn(wi, wj, 2, relu=False))
                     row.append(nn.Sequential(*steps))
             self.paths.append(row)
+        if fine_gate != "none":
+            # Keep initialization of all shared backbone/head weights paired across arms.
+            with torch.random.fork_rng(devices=[]):
+                self.gate = nn.Conv2d(2 * widths[0], 1, 1)
+            nn.init.zeros_(self.gate.weight)
+            nn.init.zeros_(self.gate.bias)
+        else:
+            self.gate = None
 
     def forward(self, xs: list[torch.Tensor]) -> list[torch.Tensor]:
         out = []
@@ -73,6 +90,11 @@ class Exchange(nn.Module):
                     y = F.interpolate(
                         y, size=xs[j].shape[-2:], mode="bilinear", align_corners=False
                     )
+                if self.gate is not None and (i, j) == (1, 0):
+                    gain = 2 * torch.sigmoid(self.gate(torch.cat((xs[j], y), dim=1)))
+                    if self.fine_gate == "global":
+                        gain = gain.mean(dim=(2, 3), keepdim=True)
+                    y = gain * y
                 acc = acc + y
             out.append(F.relu(acc))
         return out

@@ -90,6 +90,34 @@ def test_all_v3_arms_forward():
         assert m12(x_c12).shape == (2, 19)
 
 
+def test_b_flex_gate_controls_share_initial_network_and_can_learn():
+    arms = ("B-fly", "B-flex-global", "B-flex-spatial")
+    models = []
+    with torch.random.fork_rng(devices=[]):
+        for arm in arms:
+            torch.manual_seed(3)
+            models.append(build_v3_model(arm, in_ch=3, num_classes=5, segmentation=True).eval())
+    x = torch.randn(2, 3, 16, 24)
+    with torch.no_grad():
+        expected = models[0](x)
+        for model in models[1:]:
+            torch.testing.assert_close(model(x), expected, atol=0, rtol=0)
+
+    for model in models[1:]:
+        model(x).square().mean().backward()
+        gates = [p for name, p in model.named_parameters() if name.endswith(".gate.weight")]
+        assert len(gates) == 4
+        assert all(gate.grad is not None and gate.grad.abs().sum() > 0 for gate in gates)
+
+    with torch.no_grad():
+        spatial, global_ = models[2], models[1]
+        for name, parameter in global_.named_parameters():
+            if name.endswith(".gate.weight"):
+                parameter.fill_(1)
+        spatial.load_state_dict(global_.state_dict())
+        assert not torch.allclose(spatial(x), global_(x))
+
+
 def test_xai_probes_suite_a_b_c():
     # Mazurek index sanity
     r_dir = torch.zeros(24)
@@ -204,4 +232,3 @@ def test_switchboard_c_pure_route_isolation_and_no_visible_leak():
         m_null = build_v3_model("C-null", in_ch=13, num_classes=10, seed=s, bands=EUROSAT_BANDS)
         pair = {m_null.realization["branch_group"], m_null.realization["pure_sensor"]}
         assert pair != {"visible", "coastal_atmos"}
-

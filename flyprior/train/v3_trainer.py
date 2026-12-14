@@ -607,6 +607,7 @@ def train_v3_run(
     train_split: Split | None = None,
     val_split: Split | None = None,
     skip_completed: bool = False,
+    prereg_lock: Path | None = None,
 ) -> dict[str, Any]:
     """Execute one v3 training run with V3RunTracker logging and end-of-run XAI probes."""
     if cfg.phase == "pilot" and cfg.seed not in PILOT_SEEDS:
@@ -677,6 +678,7 @@ def train_v3_run(
         config={k: str(v) if isinstance(v, Path) else v for k, v in asdict(cfg).items()},
         base_dir=Path(cfg.base_dir) if cfg.base_dir is not None else V3_ROOT,
         enabled=cfg.trackio_enabled,
+        prereg_lock=prereg_lock,
     ).start()
 
     mean = torch.tensor(meta["mean"], device=dev, dtype=torch.float32).view(1, -1, 1, 1)

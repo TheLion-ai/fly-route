@@ -1,0 +1,55 @@
+# B Flex follow-up protocol, isolated from the frozen B v3 experiments.
+version: 3
+tag: B_flex
+pilot_seeds: [100, 101]
+confirm_seeds: [0, 1, 2, 3, 4, 5, 6, 7]
+arms: [B-pyramid, B-fly, B-flex-global, B-flex-spatial, B-uniform, B-anti-fly]
+architecture:
+  backbone: GradualMultiResB
+  fine_gate_edge: "1/2 -> 1× at each exchange"
+  gain: "2 * sigmoid(Conv1x1(concat(fine, aligned_coarse)))"
+  initialization: unit_gain
+  global_control: spatial_mean_of_gain
+pilot:
+  regime: B2
+  arms: [B-pyramid, B-fly, B-flex-global, B-flex-spatial]
+  train_samples_from_b2_fit: 4096
+  epochs: 12
+  warmup_epochs: 2
+  report: per_seed_validation_differences_at_best_miou
+full:
+  B2:
+    dataset: ade20k
+    train: "Official train minus the 1,000 internal validation examples"
+    validation: "First 1,000 elements of numpy default_rng(42).permutation(20210)"
+    held_out: official_validation
+    epochs: 30
+    batch_size: 32
+    optimizer: adamw
+    lr: 0.004
+    weight_decay: 0.01
+    warmup_epochs: 4
+    primary_metrics: [boundary_iou, miou_thin]
+    secondary_metrics: [miou, miou_large]
+  B1:
+    dataset: tiny_imagenet
+    protocol: labeled
+    epochs: 45
+    batch_size: 128
+    optimizer: sgd
+    lr: 0.2
+    weight_decay: 0.0005
+    warmup_epochs: 5
+    primary_metrics: [scale_mean]
+    secondary_metrics: [top1]
+selection_metric: validation_primary
+primary_contrasts:
+  - {arm: B-flex-spatial, control: B-flex-global}
+  - {arm: B-flex-global, control: B-pyramid}
+  - {arm: B-flex-spatial, control: B-pyramid}
+statistics:
+  paired_by_seed: true
+  bootstrap_resamples: 10000
+  test: exact_two_sided_sign_flip
+  alpha: 0.05
+  correction: holm_bonferroni_within_regime_on_primary_contrasts

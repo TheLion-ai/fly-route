@@ -127,6 +127,8 @@ def build_v3_model(
     # Principle B arms
     b_map = {
         "B-fly": dict(variant="fly", base_width=12, blocks_per_stage=1),
+        "B-flex-global": dict(variant="fly", base_width=12, fine_gate="global"),
+        "B-flex-spatial": dict(variant="fly", base_width=12, fine_gate="spatial"),
         "B-pyramid": dict(
             variant="pyramid", base_width=16, blocks_per_stage=1, group_blocks=[2, 4, 3, 2]
         ),

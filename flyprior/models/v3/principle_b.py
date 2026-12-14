@@ -76,12 +76,15 @@ class GradualMultiResB(nn.Module):
         post_refine: bool = True,
         depth: int = 2,
         head_dim: int = 32,
+        fine_gate: str = "none",
     ):
         super().__init__()
         assert variant in ("fly", "pyramid", "uniform", "anti_fly"), variant
         self.variant = variant
         self.head_dim = head_dim
         self.post_refine = post_refine
+        if variant == "pyramid" and fine_gate != "none":
+            raise ValueError("A fine-scale gate requires inter-scale exchange")
 
         if variant == "uniform":
             w = [base_width] * N_GROUPS
@@ -140,7 +143,9 @@ class GradualMultiResB(nn.Module):
                                         for c, k in zip(w[:n], gb[:n])
                                     ]
                                 ),
-                                Exchange(w[:n], neighbours=True, pool_down=True),
+                                Exchange(
+                                    w[:n], neighbours=True, pool_down=True, fine_gate=fine_gate
+                                ),
                             ]
                         )
                     )
@@ -150,7 +155,7 @@ class GradualMultiResB(nn.Module):
                 self.final = None
             else:
                 self.post = None
-                self.final = Exchange(w, neighbours=True, pool_down=True)
+                self.final = Exchange(w, neighbours=True, pool_down=True, fine_gate=fine_gate)
 
         self.fc = nn.Linear(sum(w), num_classes)
         self.realization = {
@@ -166,6 +171,8 @@ class GradualMultiResB(nn.Module):
             "neighbours": variant != "pyramid",
             "seg_all": True,
         }
+        if fine_gate != "none":
+            self.realization["fine_gate"] = fine_gate
 
     def groups(self, x: torch.Tensor) -> list[torch.Tensor]:
         if self.variant == "pyramid":

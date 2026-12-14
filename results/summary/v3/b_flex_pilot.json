@@ -1,0 +1,374 @@
+{
+  "runs": [
+    {
+      "regime": "B2",
+      "arm": "B-pyramid",
+      "seed": 100,
+      "metrics": {
+        "best_val_primary": 5.559949025677253,
+        "nan_events": 0,
+        "val/primary": 5.559949025677253,
+        "val/miou": 5.559949025677253,
+        "val/boundary_iou": 1.2766206691642346,
+        "val/miou_thin": 5.550863335172627,
+        "val/miou_large": 48.086209832018056
+      },
+      "budget": {
+        "params": 896796,
+        "flops": 5942280192
+      }
+    },
+    {
+      "regime": "B2",
+      "arm": "B-fly",
+      "seed": 100,
+      "metrics": {
+        "best_val_primary": 5.518849835359499,
+        "nan_events": 0,
+        "val/primary": 5.518849835359499,
+        "val/miou": 5.518849835359499,
+        "val/boundary_iou": 1.2469846861007832,
+        "val/miou_thin": 5.531520709795921,
+        "val/miou_large": 48.56951866324831
+      },
+      "budget": {
+        "params": 890096,
+        "flops": 5899026432
+      }
+    },
+    {
+      "regime": "B2",
+      "arm": "B-flex-global",
+      "seed": 100,
+      "metrics": {
+        "best_val_primary": 5.615858507374711,
+        "nan_events": 0,
+        "val/primary": 5.615858507374711,
+        "val/miou": 5.615858507374711,
+        "val/boundary_iou": 1.2661107833642968,
+        "val/miou_thin": 5.640184534483899,
+        "val/miou_large": 49.46304033161182
+      },
+      "budget": {
+        "params": 890196,
+        "flops": 5905317888
+      }
+    },
+    {
+      "regime": "B2",
+      "arm": "B-flex-spatial",
+      "seed": 100,
+      "metrics": {
+        "best_val_primary": 5.450599944989343,
+        "nan_events": 0,
+        "val/primary": 5.450599944989343,
+        "val/miou": 5.450599944989343,
+        "val/boundary_iou": 1.2246686249019914,
+        "val/miou_thin": 5.483695574637666,
+        "val/miou_large": 48.724195401777344
+      },
+      "budget": {
+        "params": 890196,
+        "flops": 5905317888
+      }
+    },
+    {
+      "regime": "B2",
+      "arm": "B-pyramid",
+      "seed": 101,
+      "metrics": {
+        "best_val_primary": 5.298188035120986,
+        "nan_events": 0,
+        "val/primary": 5.298188035120986,
+        "val/miou": 5.298188035120986,
+        "val/boundary_iou": 1.266565185781752,
+        "val/miou_thin": 5.2415978184291525,
+        "val/miou_large": 47.81582528460948
+      },
+      "budget": {
+        "params": 896796,
+        "flops": 5942280192
+      }
+    },
+    {
+      "regime": "B2",
+      "arm": "B-fly",
+      "seed": 101,
+      "metrics": {
+        "best_val_primary": 5.515841972747839,
+        "nan_events": 0,
+        "val/primary": 5.515841972747839,
+        "val/miou": 5.515841972747839,
+        "val/boundary_iou": 1.2406869343777898,
+        "val/miou_thin": 5.09246277041839,
+        "val/miou_large": 48.15205067991825
+      },
+      "budget": {
+        "params": 890096,
+        "flops": 5899026432
+      }
+    },
+    {
+      "regime": "B2",
+      "arm": "B-flex-global",
+      "seed": 101,
+      "metrics": {
+        "best_val_primary": 5.725987235284513,
+        "nan_events": 0,
+        "val/primary": 5.725987235284513,
+        "val/miou": 5.725987235284513,
+        "val/boundary_iou": 1.2465854645625847,
+        "val/miou_thin": 5.161636768276234,
+        "val/miou_large": 49.75940005398897
+      },
+      "budget": {
+        "params": 890196,
+        "flops": 5905317888
+      }
+    },
+    {
+      "regime": "B2",
+      "arm": "B-flex-spatial",
+      "seed": 101,
+      "metrics": {
+        "best_val_primary": 5.487048360940942,
+        "nan_events": 0,
+        "val/primary": 5.487048360940942,
+        "val/miou": 5.487048360940942,
+        "val/boundary_iou": 1.2585075774681946,
+        "val/miou_thin": 5.36732131434934,
+        "val/miou_large": 48.10828581491359
+      },
+      "budget": {
+        "params": 890196,
+        "flops": 5905317888
+      }
+    }
+  ],
+  "contrasts": {
+    "B2": [
+      {
+        "arm": "B-fly",
+        "control": "B-pyramid",
+        "metric": "boundary_iou",
+        "delta_by_seed": [
+          -0.029635983063451388,
+          -0.02587825140396216
+        ]
+      },
+      {
+        "arm": "B-fly",
+        "control": "B-pyramid",
+        "metric": "miou_thin",
+        "delta_by_seed": [
+          -0.019342625376705946,
+          -0.14913504801076272
+        ]
+      },
+      {
+        "arm": "B-fly",
+        "control": "B-pyramid",
+        "metric": "miou",
+        "delta_by_seed": [
+          -0.04109919031775355,
+          0.21765393762685292
+        ]
+      },
+      {
+        "arm": "B-fly",
+        "control": "B-pyramid",
+        "metric": "miou_large",
+        "delta_by_seed": [
+          0.4833088312302536,
+          0.33622539530876594
+        ]
+      },
+      {
+        "arm": "B-flex-global",
+        "control": "B-fly",
+        "metric": "boundary_iou",
+        "delta_by_seed": [
+          0.019126097263513664,
+          0.0058985301847949145
+        ]
+      },
+      {
+        "arm": "B-flex-global",
+        "control": "B-fly",
+        "metric": "miou_thin",
+        "delta_by_seed": [
+          0.10866382468797742,
+          0.0691739978578445
+        ]
+      },
+      {
+        "arm": "B-flex-global",
+        "control": "B-fly",
+        "metric": "miou",
+        "delta_by_seed": [
+          0.09700867201521213,
+          0.21014526253667398
+        ]
+      },
+      {
+        "arm": "B-flex-global",
+        "control": "B-fly",
+        "metric": "miou_large",
+        "delta_by_seed": [
+          0.8935216683635119,
+          1.607349374070722
+        ]
+      },
+      {
+        "arm": "B-flex-spatial",
+        "control": "B-flex-global",
+        "metric": "boundary_iou",
+        "delta_by_seed": [
+          -0.04144215846230548,
+          0.01192211290560996
+        ]
+      },
+      {
+        "arm": "B-flex-spatial",
+        "control": "B-flex-global",
+        "metric": "miou_thin",
+        "delta_by_seed": [
+          -0.15648895984623223,
+          0.2056845460731056
+        ]
+      },
+      {
+        "arm": "B-flex-spatial",
+        "control": "B-flex-global",
+        "metric": "miou",
+        "delta_by_seed": [
+          -0.16525856238536818,
+          -0.23893887434357097
+        ]
+      },
+      {
+        "arm": "B-flex-spatial",
+        "control": "B-flex-global",
+        "metric": "miou_large",
+        "delta_by_seed": [
+          -0.7388449298344781,
+          -1.6511142390753761
+        ]
+      },
+      {
+        "arm": "B-flex-spatial",
+        "control": "B-fly",
+        "metric": "boundary_iou",
+        "delta_by_seed": [
+          -0.022316061198791814,
+          0.017820643090404875
+        ]
+      },
+      {
+        "arm": "B-flex-spatial",
+        "control": "B-fly",
+        "metric": "miou_thin",
+        "delta_by_seed": [
+          -0.04782513515825482,
+          0.2748585439309501
+        ]
+      },
+      {
+        "arm": "B-flex-spatial",
+        "control": "B-fly",
+        "metric": "miou",
+        "delta_by_seed": [
+          -0.06824989037015605,
+          -0.02879361180689699
+        ]
+      },
+      {
+        "arm": "B-flex-spatial",
+        "control": "B-fly",
+        "metric": "miou_large",
+        "delta_by_seed": [
+          0.15467673852903374,
+          -0.04376486500465404
+        ]
+      },
+      {
+        "arm": "B-flex-global",
+        "control": "B-pyramid",
+        "metric": "boundary_iou",
+        "delta_by_seed": [
+          -0.010509885799937724,
+          -0.019979721219167246
+        ]
+      },
+      {
+        "arm": "B-flex-global",
+        "control": "B-pyramid",
+        "metric": "miou_thin",
+        "delta_by_seed": [
+          0.08932119931127147,
+          -0.07996105015291821
+        ]
+      },
+      {
+        "arm": "B-flex-global",
+        "control": "B-pyramid",
+        "metric": "miou",
+        "delta_by_seed": [
+          0.055909481697458574,
+          0.4277992001635269
+        ]
+      },
+      {
+        "arm": "B-flex-global",
+        "control": "B-pyramid",
+        "metric": "miou_large",
+        "delta_by_seed": [
+          1.3768304995937655,
+          1.943574769379488
+        ]
+      },
+      {
+        "arm": "B-flex-spatial",
+        "control": "B-pyramid",
+        "metric": "boundary_iou",
+        "delta_by_seed": [
+          -0.0519520442622432,
+          -0.008057608313557285
+        ]
+      },
+      {
+        "arm": "B-flex-spatial",
+        "control": "B-pyramid",
+        "metric": "miou_thin",
+        "delta_by_seed": [
+          -0.06716776053496076,
+          0.1257234959201874
+        ]
+      },
+      {
+        "arm": "B-flex-spatial",
+        "control": "B-pyramid",
+        "metric": "miou",
+        "delta_by_seed": [
+          -0.1093490806879096,
+          0.18886032581995593
+        ]
+      },
+      {
+        "arm": "B-flex-spatial",
+        "control": "B-pyramid",
+        "metric": "miou_large",
+        "delta_by_seed": [
+          0.6379855697592873,
+          0.2924605303041119
+        ]
+      }
+    ]
+  },
+  "b2_cuda_latency_ms_batch_1": {
+    "B-pyramid": 1.789588737487793,
+    "B-fly": 4.407412719726563,
+    "B-flex-global": 4.326881790161133,
+    "B-flex-spatial": 4.280012893676758
+  }
+}
