@@ -1,8 +1,9 @@
-"""Figure 5 of the FlyBrain paper: probes of the trained Approach C networks, confirmation runs with 8 seeds.
+"""Figure 5 of the FlyBrain paper: probes of the trained spectral-routing networks (Principle C in the code),
+confirmation runs with 8 seeds.
 
     python paper_figures/fig5_probes_c.py
 
-Every number is read from `data/fig5_probes_c.json`: the probe outputs of the Approach C confirmation runs
+Every number is read from `data/fig5_probes_c.json`: the probe outputs of the Principle C confirmation runs
 (`results/v3_c_rev/<grid>/<arm>/seed_<0-7>/xai_probes.npz`), written by `export_inputs.py`. They are the
 numbers behind Table 10 of the manuscript: the means computed here reproduce that table.
 Model names are the names of Table 2 of the manuscript; the code names of the arms are in ARMS.
@@ -12,7 +13,7 @@ A) Integrated Gradients: share of the input attribution that falls on each band 
 B) pairwise interaction of band groups on EuroSAT with 2,000 training patches (`synergy_5x5`, mean over seeds).
    The matrix is symmetric, so each of the 10 pairs is one row; the last row is the mean of the 10 pairs,
    the "off-diagonal interaction" of Table 10.
-C) maximum flow through the four-channel switchboard of stage 3 (`max_flow`): mean and standard deviation
+C) maximum flow through the four-channel switchboard of Stage 3 (`max_flow`): mean and standard deviation
    over seeds, for the two models that have a switchboard.
 """
 
@@ -50,10 +51,10 @@ ROW = 0.19  # inches per row, the same in all panels
 LEFT = 2.02  # width of the column of model names
 
 ARMS = [  # manuscript name, code arm, colour: the order and colours of Figure 4
-    ("Fly switchboard", "C-fly", FOAM),
-    ("Early dense fusion", "C-dense-early", ROSE),
-    ("Late global fusion", "C-dense-late", GOLD),
-    ("Permuted-band switchboard", "C-null", IRIS),
+    ("Spectral switchboard", "C-fly", FOAM),
+    ("Early fusion", "C-dense-early", ROSE),
+    ("Late fusion", "C-dense-late", GOLD),
+    ("Shuffled-band switchboard", "C-null", IRIS),
 ]
 GROUPS = ["visible", "red edge", "near infrared", "short-wave infrared", "coastal / atmospheric"]
 HEADS = ["Visible", "Red edge", "Near\ninfrared", "Short-wave\ninfrared", "Coastal /\natmospheric"]
@@ -175,7 +176,7 @@ def build():
 
     # ------------------------------------------------ C: capacity of the switchboard
     top = 7.86
-    title_at(fig, LEFT, top - 0.60, "c", "Maximum flow through the stage 3 switchboard")
+    title_at(fig, LEFT, top - 0.60, "c", "Maximum flow through the Stage 3 switchboard")
     switched = [a for a in ARMS if a[1] in ("C-fly", "C-null")]
     pw, numw, group_gap = 0.90, 0.60, 0.12
     for g, (dataset, grid_name) in enumerate(

@@ -1,7 +1,7 @@
 {
- "what": "Approach C confirmation runs, probes on validation patches: one array per seed",
+ "what": "Principle C confirmation runs, probes on validation patches: one array per seed",
  "source": "results/v3_c_rev/<grid>/<arm>/seed_<n>/",
- "exported_at_commit": "b088b3c",
+ "exported_at_commit": "9af3c41",
  "seeds": [
   0,
   1,

@@ -1,15 +1,16 @@
-"""Figure 4 of the FlyBrain paper: Approach C (spectral routing) on Sentinel-2, confirmation runs with 8 seeds.
+"""Figure 4 of the FlyBrain paper: spectral routing (Principle C in the code) on Sentinel-2, confirmation runs
+with 8 seeds.
 
     python paper_figures/fig4_spectral.py
 
-Every number is read from `data/fig4_spectral.json`: the test metrics of the Approach C confirmation runs
+Every number is read from `data/fig4_spectral.json`: the test metrics of the Principle C confirmation runs
 (`results/v3_c_rev/confirm_c*`, test split, seeds 0-7), written by `export_inputs.py`.
 Model names are the names of Table 2 of the manuscript; the code names of the arms are in ARMS.
 
 A) EuroSAT with 2,000 training patches: mean top-1 accuracy, clean, under photometric shift and under band
    dropout at test time.
 B) BigEarthNet: mean macro mAP in the same three conditions.
-C) paired differences Fly switchboard minus control in the six conditions of A and B: mean over seeds with
+C) paired differences Spectral switchboard minus control in the six conditions of A and B: mean over seeds with
    its percentile bootstrap 95% confidence interval. The bootstrap is the one of `flyprior.stats.bootstrap.diff`
    (10,000 resamples, seed 0), so the planned contrasts carry the numbers of Table 9 of the manuscript.
 D) EuroSAT: clean accuracy with 500 and with 2,000 training patches, and band-dropout accuracy of models
@@ -29,10 +30,10 @@ ROW = 0.19  # inches per row, the same in all panels
 LEFT = 2.02  # width of the column of model names
 
 ARMS = [  # manuscript name, code arm, colour: the fixed row order of the paper
-    ("Fly switchboard", "C-fly", FOAM),
-    ("Early dense fusion", "C-dense-early", ROSE),
-    ("Late global fusion", "C-dense-late", GOLD),
-    ("Permuted-band switchboard", "C-null", IRIS),
+    ("Spectral switchboard", "C-fly", FOAM),
+    ("Early fusion", "C-dense-early", ROSE),
+    ("Late fusion", "C-dense-late", GOLD),
+    ("Shuffled-band switchboard", "C-null", IRIS),
 ]
 CONDITIONS = [("Clean", "Clean"), ("Photometric\nshift", "Photometric shift"), ("Band\ndropout", "Band dropout")]
 GRIDS = json.loads((DATA / "fig4_spectral.json").read_text())["grids"]
@@ -43,9 +44,9 @@ def per_seed(grid, key):
     return {name: GRIDS[grid][arm][f"test/{key}"] for name, arm, _ in ARMS}
 
 
-def paired_diff(fly, ctrl, n_boot=10_000, seed=0):
-    """Mean seed-matched difference fly - control with a percentile bootstrap 95% confidence interval."""
-    d = np.asarray(fly, float) - np.asarray(ctrl, float)
+def paired_diff(model, ctrl, n_boot=10_000, seed=0):
+    """Mean seed-matched difference model - control with a percentile bootstrap 95% confidence interval."""
+    d = np.asarray(model, float) - np.asarray(ctrl, float)
     rng = np.random.default_rng(seed)
     boots = d[rng.integers(0, len(d), size=(n_boot, len(d)))].mean(axis=1)
     lo, hi = np.quantile(boots, [0.025, 0.975])
@@ -121,7 +122,7 @@ def build():
 
     # ------------------------------------------------ C: paired differences against each control
     top = 3.12
-    title_at(fig, LEFT, top - 0.58, "c", "Paired differences, Fly switchboard minus control")
+    title_at(fig, LEFT, top - 0.58, "c", "Paired differences, Spectral switchboard minus control")
     controls = ARMS[1:]
     n_rows = len(CONDITIONS) * (len(controls) + 1)  # a header row before the controls of each condition
     pw, numw = 1.10, 1.30
@@ -140,7 +141,7 @@ def build():
             for k, (name, _, hue) in enumerate(controls):
                 y = y0 + 1 + k
                 ticks.append(y)
-                mean, lo, hi = paired_diff(values["Fly switchboard"], values[name])
+                mean, lo, hi = paired_diff(values[ARMS[0][0]], values[name])
                 interval(ax, mean, lo, hi, y, hue)
                 text_at(
                     fig,

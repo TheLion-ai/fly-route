@@ -1,4 +1,5 @@
-"""Figure 1 of the FlyBrain paper: the three approaches (Principles A, B, C), each followed with one example.
+"""Figure 1 of the FlyBrain paper: the three connectome rules (time, space, spectrum; Principles A, B, C in the
+code), each followed with one example.
 
     python paper_figures/fig1_approaches.py
 
@@ -190,20 +191,22 @@ def panel_a(ax, top):
         sign_rect(ax, x, yc - 0.0575, pct * scale, 0.115, excite=bool(i))
         label(ax, x + pct * scale + 0.05, yc - 0.004, f"{pct}% {name}", color=SIGN.line)
 
-    zone_title(ax, top, "Shunting lattice (recurrent network)")
+    zone_title(ax, top, "Gain-shift recurrence (recurrent network)")
     lab_w, pitch, bw, bh = 0.88, 0.72, 0.46, 0.18
     cols = [NX + lab_w + bw / 2 + k * pitch for k in range(4)]
     thumb = 0.50
     y_img = top - 0.40 - thumb
     rows = {name: top - 1.11 - i * 0.29 for i, name in enumerate(("E", "L1", "L2", "D"))}
     y_out = rows["D"] - 0.29
+    # the keys are the names of the modules in the code; the boxes carry the words of the manuscript
+    shown = {"E": "stem", "L1": "stage 1", "L2": "stage 2", "D": "output"}
 
     for name, dims, yc in (
         ("4 frames", "48 × 48 pixels", y_img + thumb / 2),
-        ("Stem", "24 channels, 48 × 48", rows["E"]),
-        ("Core, stage 1", "48 channels, 24 × 24", rows["L1"]),
-        ("Core, stage 2", "96 channels, 12 × 12", rows["L2"]),
-        ("Decoder", "96 channels, 6 × 6", rows["D"]),
+        ("Input stem", "24 channels, 48 × 48", rows["E"]),
+        ("Recurrent stage 1", "48 channels, 24 × 24", rows["L1"]),
+        ("Recurrent stage 2", "96 channels, 12 × 12", rows["L2"]),
+        ("Output stage", "96 channels, 6 × 6", rows["D"]),
         ("Prediction", "200 classes", y_out),
     ):
         label(ax, NX, yc + 0.052, name, color=INK)
@@ -214,7 +217,7 @@ def panel_a(ax, top):
         picture(ax, frames[k], xc - thumb / 2, y_img, thumb, thumb)
         flow(ax, (xc, y_img - 0.02), (xc, rows["E"] + bh / 2 + 0.015), head=5)
         for name in ("E", "L1", "L2", "D"):
-            box(ax, xc, rows[name], bw, bh, name, RULE if name in ("L1", "L2") else LAYER)
+            box(ax, xc, rows[name], bw, bh, shown[name], RULE if name in ("L1", "L2") else LAYER)
         for a, b in (("E", "L1"), ("L1", "L2"), ("L2", "D")):
             flow(ax, (xc, rows[a] - bh / 2 - 0.012), (xc, rows[b] + bh / 2 + 0.012), head=5)
         flow(ax, (xc, rows["D"] - bh / 2 - 0.012), (xc, y_out + 0.045), head=5)
@@ -234,11 +237,11 @@ def panel_a(ax, top):
     rule_flow(ax, (lx, top - 0.44), (lx + 0.22, top - 0.44))
     label(ax, lx + 0.29, top - 0.444, "lateral: same stage", color=RULE.line)
     rule_flow(ax, (lx, top - 0.68), (lx + 0.22, top - 0.58))
-    label(ax, lx + 0.29, top - 0.634, "feedback: L2 to L1", color=RULE.line)
+    label(ax, lx + 0.29, top - 0.634, "feedback: stage 2 to 1", color=RULE.line)
 
     # where the two signals act: inside a core stage, between its two convolutions ("mid" wiring)
     cx, y_m, cw, ch = tx + tw / 2, top - 1.03, 0.46, 0.17
-    label(ax, cx, top - 0.86, "inside L1 and L2", size=TINY, ha="center")
+    label(ax, cx, top - 0.86, "inside each recurrent stage", size=TINY, ha="center")
     for side, name in ((-1, "conv 1"), (1, "conv 2")):
         box(ax, cx + side * (0.22 + cw / 2), y_m, cw, ch, name, RULE, size=TINY, bold=False)
     flow(ax, (cx - 0.22 + 0.015, y_m), (cx - 0.065, y_m), head=4.5)
@@ -251,7 +254,7 @@ def panel_a(ax, top):
     x_bar = lx + 0.34
     w_half = (tx + tw - 0.10 - x_bar) / 2
     for yc, name, words, ticks in (
-        (top - 1.57, "gain", ("divides", "multiplies"), ("× 0.14", "× 1", "× 7.4")),
+        (top - 1.57, "gain", ("suppresses", "amplifies"), ("× 0.14", "× 1", "× 7.4")),
         (top - 1.95, "shift", ("subtracts", "adds"), ("−", "0", "+")),
     ):
         label(ax, lx, yc - 0.004, name, color=INK)
@@ -282,7 +285,7 @@ def panel_b(ax, top):
     label(ax, x, y - 0.045, "few cells with a wide field")
     label(ax, x, top - H_B + 0.17, "count against field size: r = −0.36", size=TINY - 0.2)
 
-    zone_title(ax, top, "Gated fly abundance (multi-resolution network)")
+    zone_title(ax, top, "Gated multi-scale (multi-resolution network)")
     tw, th, pitch = 0.72, 0.36, 0.46
     ys = [top - 0.66 - g * pitch for g in range(4)]
     sx = [NX + 1.70 + 0.48 * j for j in range(4)]
@@ -330,7 +333,7 @@ def panel_b(ax, top):
     ax.text(gx + 0.09, g_top - 0.14, "Learned gate", fontsize=7.5, fontweight="bold", va="center")
     gate_mark(ax, gx + 0.09 + 0.047, g_top - 0.32)
     label(ax, gx + 0.24, g_top - 0.324, "message × gain", color=INK)
-    note = "one gain per position"
+    note = "one gain per pixel"
     assert text_in(ax, note, fontsize=TINY) <= gw - 0.16, "the gate tile is too narrow"
     label(ax, gx + 0.09, g_top - 0.46, note, size=TINY)
     x0, x1, y_line = gx + 0.16, gx + gw - 0.16, g_top - 0.62
@@ -358,9 +361,9 @@ def panel_c(ax, top):
     ix, iw = 0.12, 0.30
     for i, (kind, lines) in enumerate(
         (
-            ("pure", ("pure channels", "stay isolated")),
+            ("pure", ("peripheral channels", "stay isolated")),
             ("pair", ("pairs are compared", "point by point")),
-            ("neck", ("mixed signals share", "a narrow switchboard")),
+            ("neck", ("paired signals share", "a narrow switchboard")),
         )
     ):
         yc = top - 0.58 - i * 0.78
@@ -380,7 +383,7 @@ def panel_c(ax, top):
         for n, s in enumerate(lines):
             label(ax, ix + iw + 0.09, yc + 0.055 - n * 0.115, s, size=TINY + 0.2, color=INK)
 
-    zone_title(ax, top, "Fly switchboard (six-pathway network)")
+    zone_title(ax, top, "Spectral switchboard (six-pathway network)")
     th, pitch = 0.27, 0.32
     y0 = top - 0.76
     yp = [y0, y0 - pitch, y0 - 2 * pitch]
@@ -436,7 +439,7 @@ def panel_c(ax, top):
         box(ax, x_s3, yc, bw, bh, "80")
         flow(ax, (x_s3 + bw / 2 + 0.015, yc), (x_cl - 0.015, yc), head=4.5)
 
-    for text, yc in (("three pure pathways", yp[0] + 0.235), ("three mixed pathways", yp[3] + 0.235)):
+    for text, yc in (("three isolated pathways", yp[0] + 0.235), ("three paired pathways", yp[3] + 0.235)):
         label(ax, x_pt, yc, text, size=TINY + 0.2, color=RULE.line, fontweight="bold")
 
     # the switchboard: one 4-channel message shared by the three mixed pathways

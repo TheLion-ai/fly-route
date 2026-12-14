@@ -5,7 +5,7 @@
 Run outputs (`results/v3_c_rev/<grid>/<arm>/seed_<n>/`) are not kept in git, so the figure scripts do not read
 them. This script copies what the figures need, without rounding, into files that are kept in git:
 
-- `data/fig4_spectral.json`: test metrics of every Approach C confirmation run (`summary` of `manifest.json`).
+- `data/fig4_spectral.json`: test metrics of every Principle C confirmation run (`summary` of `manifest.json`).
 - `data/fig5_probes_c.json`: probe outputs of the same runs (`xai_probes.npz`): Integrated Gradients attribution
   per band group, the 5 x 5 matrix of pairwise band-group interaction, and the maximum flow of the switchboard.
 
@@ -68,10 +68,10 @@ if __name__ == "__main__":
     write(
         "fig4_spectral.json",
         {g: {a: test_metrics(g, a) for a in ARMS} for g in GRIDS},
-        "Approach C confirmation runs, test split: every test metric of the run summary, one value per seed",
+        "Principle C confirmation runs, test split: every test metric of the run summary, one value per seed",
     )
     write(
         "fig5_probes_c.json",
         {g: {a: probe_outputs(g, a) for a in ARMS} for g in GRIDS},
-        "Approach C confirmation runs, probes on validation patches: one array per seed",
+        "Principle C confirmation runs, probes on validation patches: one array per seed",
     )

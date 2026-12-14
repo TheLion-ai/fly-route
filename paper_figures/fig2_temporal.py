@@ -1,4 +1,4 @@
-"""Figure 2 of the FlyBrain paper: Principle A (temporal recurrence), confirmation runs with 8 seeds.
+"""Figure 2 of the FlyBrain paper: temporal recurrence (Principle A in the code), confirmation runs with 8 seeds.
 
     python paper_figures/fig2_temporal.py
 
@@ -9,7 +9,7 @@ Model names are the names of Table 2 of the manuscript; the code names of the ar
 A) static CIFAR-100: mean top-1 accuracy, clean, on CIFAR-100-C (75 conditions) and with occlusion.
 B) the eight pre-registered paired contrasts on CIFAR-100-C: mean difference over seeds with its
    bootstrap 95% confidence interval.
-C) share of feedback updates that lower the activation (`mech/ei/L*/fb_inh_delta_frac`), per core stage,
+C) share of feedback updates that lower the activation (`mech/ei/L*/fb_inh_delta_frac`), per recurrent stage,
    next to the 69% of feedback connections that are inhibitory in the fly.
 D) sequential Tiny-ImageNet: accuracy after the first and the fourth frame, and with six frames at test.
 """
@@ -41,24 +41,24 @@ STATS = json.loads((REPO / "results/summary/v3/confirm_stats_A_flex_n8.json").re
 
 W, H = 7.2, 7.68
 ROW = 0.19  # inches per bar row, the same in all panels
-LEFT = 2.02  # width of the column of model names
+LEFT = 2.36  # width of the column of model names
 
 ARM = {  # manuscript name: (code arm, colour)
-    "Shunting lattice (T = 4)": ("A-flex-T4", FOAM),
-    "Shunting lattice (T = 2)": ("A-flex-T2", FOAM.lighter()),
-    "Fixed-sign lattice": ("A-flex-fly-fixed", IRIS),
-    "Additive lattice": ("A-flex-additive", GOLD.lighter()),
-    "Stateless modulation": ("A-flex-stateless", GOLD),
-    "Width-matched feedforward": ("A-flex-ff-wide", ROSE),
-    "Depth-matched feedforward": ("A-flex-ff-deep", ROSE),
-    "Parameter-matched feedforward": ("A-flex-ff-params", ROSE.lighter()),
+    "Gain-shift recurrence (4 steps)": ("A-flex-T4", FOAM),
+    "Gain-shift recurrence (2 steps)": ("A-flex-T2", FOAM.lighter()),
+    "Fixed-sign recurrence": ("A-flex-fly-fixed", IRIS),
+    "Additive recurrence": ("A-flex-additive", GOLD.lighter()),
+    "Stateless gating": ("A-flex-stateless", GOLD),
+    "Single-pass (width-matched)": ("A-flex-ff-wide", ROSE),
+    "Single-pass (depth-matched)": ("A-flex-ff-deep", ROSE),
+    "Single-pass (parameter-matched)": ("A-flex-ff-params", ROSE.lighter()),
 }
 BY_CODE = {code: (name, hue) for name, (code, hue) in ARM.items()}
-SEQ_ARMS = [  # sequences: the feedforward control averages its predictions over frames
-    ("Shunting lattice + readout carry", "A-flex-T4-gcarry", FOAM),
-    ("Shunting lattice (T = 4)", "A-flex-T4", FOAM.lighter()),
-    ("Stateless modulation", "A-flex-stateless", GOLD),
-    ("Frame-averaging feedforward", "A-flex-ff-wide", ROSE),
+SEQ_ARMS = [  # sequences: the single-pass control averages its predictions over frames
+    ("Gain-shift recurrence + global memory", "A-flex-T4-gcarry", FOAM),
+    ("Gain-shift recurrence (4 steps)", "A-flex-T4", FOAM.lighter()),
+    ("Stateless gating", "A-flex-stateless", GOLD),
+    ("Single-pass (frame-averaged)", "A-flex-ff-wide", ROSE),
 ]
 
 
@@ -79,9 +79,11 @@ def title_at(fig, x, top, letter, text):
     text_at(fig, x, top, panel(letter, text), fontsize=9.5, fontweight="bold", color=INK)
 
 
-def bars(ax, rows, labels=True, xlabel="Accuracy (%)"):
-    """One column of bars on a whole 0-100% axis: rows = [(name, value, Hue)], the value after each bar."""
-    for y, (_, value, hue) in enumerate(rows):
+def bars(ax, rows, labels=True, xlabel="Accuracy (%)", ys=None):
+    """One column of bars on a whole 0-100% axis: rows = [(name, value, Hue)], the value after each bar.
+    ys: the row of each bar, when header rows stand between groups of bars."""
+    ys = list(range(len(rows))) if ys is None else ys
+    for y, (_, value, hue) in zip(ys, rows):
         ax.barh(y, value, height=BAR_H, **bar_kw(hue))
         ax.annotate(
             f"{value:.1f}",
@@ -94,8 +96,8 @@ def bars(ax, rows, labels=True, xlabel="Accuracy (%)"):
         )
     ax.set_xlim(0, 100)
     ax.set_xticks([0, 50, 100])
-    ax.set_ylim(len(rows) - 0.5, -0.5)
-    ax.set_yticks(range(len(rows)), [name for name, _, _ in rows] if labels else [])
+    ax.set_ylim(ys[-1] + 0.5, -0.5)
+    ax.set_yticks(ys, [name for name, _, _ in rows] if labels else [])
     ax.set_xlabel(xlabel, fontsize=7.5)
     ax.tick_params(axis="x", length=3, labelsize=7.5)
     bare(ax, keep_x=True)
@@ -111,7 +113,7 @@ def build():
     # ------------------------------------------------------------------ A: static CIFAR-100
     title_at(fig, LEFT, 0.24, "a", "Static CIFAR-100, top-1 accuracy")
     a1 = grids["confirm_a1"]
-    cw, gap, top = 1.25, 0.45, 0.62
+    cw, gap, top = 1.20, 0.42, 0.62
     for j, (head, key) in enumerate(
         (("Clean", "test/top1"), ("CIFAR-100-C corruptions", "test/cifar100c_abs_mca"), ("Occluded", "test/occluded"))
     ):
@@ -126,9 +128,9 @@ def build():
     contrasts = [c for c in STATS["comparisons"] if c["metric"] == "test/cifar100c_abs_mca"]
     rows = []  # a header row before each group of contrasts
     for steps in ("2", "4"):
-        rows.append(f"Shunting lattice (T = {steps}) minus")
+        rows.append(f"Gain-shift recurrence ({steps} steps) minus")
         rows += [c for c in contrasts if c["arm_a"].endswith(steps)]
-    bw = 1.5
+    bw = 1.3
     ax = axes_at(fig, LEFT, top, bw, len(rows) * ROW)
     ax.axvline(0, color=AXIS, linewidth=1.2, zorder=1)
     x_num = LEFT + bw + 0.14
@@ -163,32 +165,33 @@ def build():
     bare(ax, keep_x=True)
 
     # ------------------------------------------------ C: learned inhibitory share of feedback
-    dx_label, dx = 4.98, 5.86
+    dx_label, dx, dw = 5.03, 6.14, 0.96
     title_at(fig, dx_label, top - 0.34, "c", "Inhibitory feedback")
-    regimes = (
+    tasks = (
         ("Static", grids["confirm_a1"]["A-flex-T4"]),
-        ("Saccadic", grids["confirm_a2_saccade"]["A-flex-T4-gcarry"]),
-        ("Clutter", grids["confirm_a2_clutter"]["A-flex-T4"]),
+        ("Shifting glimpses", grids["confirm_a2_saccade"]["A-flex-T4-gcarry"]),
+        ("Dynamic clutter", grids["confirm_a2_clutter"]["A-flex-T4"]),
     )
-    d_rows = [("Fly connectome", 69.0, IRIS)]
-    d_rows += [
-        (f"{name}: L{stage}", 100 * run[f"mech/ei/L{stage}/fb_inh_delta_frac"]["mean"], FOAM)
-        for name, run in regimes
-        for stage in (1, 2)
-    ]
-    ax = axes_at(fig, dx, top, 1.22, len(d_rows) * ROW)
-    dot_grid(ax, range(0, 101, 10), span=(len(d_rows) - 0.5, -0.5))
-    bars(ax, d_rows, xlabel="Share of feedback (%)")
+    d_rows, d_ys = [("Fly connectome", 69.0, IRIS)], [0]
+    for k, (task, run) in enumerate(tasks):  # a header row with the task, then one bar per recurrent stage
+        y0 = 1 + 3 * k
+        text_at(fig, dx - 0.09, top + (y0 + 0.5) * ROW, task, ha="right", va="center", fontsize=8.5)
+        for stage in (1, 2):
+            d_rows.append((f"Stage {stage}", 100 * run[f"mech/ei/L{stage}/fb_inh_delta_frac"]["mean"], FOAM))
+            d_ys.append(y0 + stage)
+    ax = axes_at(fig, dx, top, dw, (d_ys[-1] + 1) * ROW)
+    dot_grid(ax, range(0, 101, 10), span=(d_ys[-1] + 0.5, -0.5))
+    bars(ax, d_rows, xlabel="Share of feedback (%)", ys=d_ys)
     for t in ax.texts:  # the values stand over the dot grid
         t.set_bbox(dict(boxstyle="square,pad=0.12", fc="white", ec="none"))
 
     # ------------------------------------------------------- D: sequential Tiny-ImageNet
     top = 6.48
     title_at(fig, LEFT, top - 0.62, "d", "Sequential Tiny-ImageNet, top-1 accuracy")
-    cw, gap, group_gap = 0.58, 0.26, 0.46
+    cw, gap, group_gap = 0.54, 0.24, 0.40
     x = LEFT
     for g, (regime, grid) in enumerate(
-        (("Saccadic crop shifts", "confirm_a2_saccade"), ("Dynamic clutter", "confirm_a2_clutter"))
+        (("Shifting glimpses", "confirm_a2_saccade"), ("Dynamic clutter", "confirm_a2_clutter"))
     ):
         text_at(fig, x, top - 0.33, regime, color=INK, fontsize=8.5)
         for j, (head, key) in enumerate(
