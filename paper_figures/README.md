@@ -1,0 +1,65 @@
+# Paper figures
+
+The scripts in this folder draw the figures of the manuscript. Each script writes its figure next to itself
+as PNG and SVG (Figures 1, 2 and 5 also as PDF). The rendered files are not kept in git: run the script to
+get them.
+
+```
+uv run python paper_figures/fig1_approaches.py
+uv run python paper_figures/fig2_temporal.py
+uv run python paper_figures/fig4_spectral.py
+uv run python paper_figures/fig5_probes_c.py
+```
+
+## What each figure shows and what it reads
+
+**Figure 1, `fig1_approaches.py`.** A schematic of the three approaches. Each panel shows the rule seen in
+the fly connectome and the network that carries it, drawn as the data path of one example input with the
+tensor sizes of the code. The models drawn are `A-flex-T4` on dynamic clutter, `B-flex-spatial` and `C-fly`.
+The script reads three example inputs from `data/fig1_approaches/`: one Tiny-ImageNet training image as a
+dynamic-clutter sequence, one ADE20K training scene, and one Sentinel-2 EuroSAT training patch with the
+per-band training statistics. `data/fig1_approaches/fetch_examples.py` copied them from the local dataset
+cache; run it only to change an example.
+
+**Figure 2, `fig2_temporal.py`.** Results of Approach A (temporal recurrence) on the test split, 8 seeds:
+accuracy on static CIFAR-100, the paired differences on CIFAR-100-C, the share of inhibitory feedback, and
+accuracy on sequential Tiny-ImageNet. The script reads `results/summary/v3/confirm_stats_A_flex_n8.json`.
+
+**Figure 3** will show the results of Approach B. It has no script yet, because the confirmation runs of
+Approach B are not finished.
+
+**Figure 4, `fig4_spectral.py`.** Results of Approach C (spectral routing) on the test split, 8 seeds:
+EuroSAT and BigEarthNet clean, under photometric shift and under band dropout, the paired differences
+against each control, and the effect of training samples and of band-dropout training. The script reads
+`data/fig4_spectral.json`.
+
+**Figure 5, `fig5_probes_c.py`.** Probes of the trained Approach C networks, 8 seeds: Integrated Gradients
+attribution per band group, pairwise interaction of band groups, and the maximum flow through the
+switchboard. The script reads `data/fig5_probes_c.json`. The means it computes are the numbers of Table 10
+of the manuscript.
+
+## Inputs of Figures 4 and 5
+
+Figures 4 and 5 need per-seed numbers from the run outputs (`results/v3_c_rev/<grid>/<arm>/seed_<n>/`),
+and run outputs are not kept in git. `export_inputs.py` copies these numbers, without rounding, into
+`data/fig4_spectral.json` and `data/fig5_probes_c.json`, which are kept in git. Run it again only after
+the confirmation runs of Approach C change:
+
+```
+uv run python paper_figures/export_inputs.py
+```
+
+## Names and colours
+
+The figures use the model names of Table 2 of the manuscript. Each script maps them to the code names of
+the arms in one table near its top (`ARM` or `ARMS`). A colour has one meaning in all result figures: teal
+is the model that carries the connectome rule, rose and gold are control models, violet is the fixed-sign
+or permuted control. In Figure 1 the sign of a connection has one dark-rose colour and two forms: filled
+for inhibition, outlined for excitation.
+
+## Style
+
+`figstyle.py` holds the figure style (colours, fonts, helpers for bars, intervals and schematics) and
+`fonts/` holds Lato under the SIL Open Font License (`fonts/OFL.txt`), so a figure looks the same on any
+machine. `paths.py` finds the checkout and the `data/` folder. `ruff.toml` sets a line length of 120 for
+this folder.

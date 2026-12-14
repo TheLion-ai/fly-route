@@ -1,0 +1,3 @@
+# The figure scripts follow the house figure style, which is written at 120 columns.
+extend = "../pyproject.toml"
+line-length = 120

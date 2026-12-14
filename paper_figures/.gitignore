@@ -1,0 +1,4 @@
+# Rendered figures are outputs: regenerate them with the scripts in this folder.
+/*.png
+/*.svg
+/*.pdf
