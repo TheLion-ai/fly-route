@@ -16,7 +16,8 @@ uv run python paper_figures/fig5_probes_c.py
 **Figure 1, `fig1_approaches.py`.** A schematic of the three connectome rules (time, space, spectrum). Each
 panel shows the rule seen in the fly connectome and the network that carries it, drawn as the data path of
 one example input with the tensor sizes of the code. The models drawn are Gain-shift recurrence on dynamic
-clutter (`A-flex-T4`), Gated multi-scale (`B-flex-spatial`) and Spectral switchboard (`C-fly`).
+clutter with its global state (`A-flex-T4-gcarry`), Gated multi-scale (`B-flex-spatial`) and Spectral
+switchboard (`C-fly`).
 The script reads three example inputs from `data/fig1_approaches/`: one Tiny-ImageNet training image as a
 dynamic-clutter sequence, one ADE20K training scene, and one Sentinel-2 EuroSAT training patch with the
 per-band training statistics. `data/fig1_approaches/fetch_examples.py` copied them from the local dataset

@@ -4,14 +4,18 @@
 
 Every number is read from `results/summary/v3/confirm_stats_A_flex_n8.json` of this repository (test split,
 seeds 0-7, 128 runs; written by `scripts/run_v3_stats.py`). Set FLYPRIOR_REPO to read another checkout.
-Model names are the names of Table 2 of the manuscript; the code names of the arms are in ARM.
+Model names are the names of Table 2 of the manuscript; the code names of the arms are in ARM and SEQ_ARMS.
+The figure shows the models of the main text only: "Gain-shift recurrence" is the two-step model on static
+images (`A-flex-T2`) and the four-frame model with the gated global pooled state on sequences
+(`A-flex-T4-gcarry`). The other arms (four steps on static images, additive recurrence, the depth-matched
+single-pass network, occlusion, six test frames) are reported in the supplementary tables.
 
-A) static CIFAR-100: mean top-1 accuracy, clean, on CIFAR-100-C (75 conditions) and with occlusion.
-B) the eight pre-registered paired contrasts on CIFAR-100-C: mean difference over seeds with its
-   bootstrap 95% confidence interval.
+A) static CIFAR-100: mean top-1 accuracy, clean and on CIFAR-100-C (75 conditions).
+B) paired contrasts on CIFAR-100-C of Gain-shift recurrence with each of its four static controls: mean
+   difference over seeds with its bootstrap 95% confidence interval.
 C) share of feedback updates that lower the activation (`mech/ei/L*/fb_inh_delta_frac`), per recurrent stage,
    next to the 69% of feedback connections that are inhibitory in the fly.
-D) sequential Tiny-ImageNet: accuracy after the first and the fourth frame, and with six frames at test.
+D) sequential Tiny-ImageNet: accuracy after the first and after the fourth frame.
 """
 
 import json
@@ -39,24 +43,22 @@ from paths import HERE, REPO
 
 STATS = json.loads((REPO / "results/summary/v3/confirm_stats_A_flex_n8.json").read_text())
 
-W, H = 7.2, 7.68
+W, H = 6.9, 6.92
 ROW = 0.19  # inches per bar row, the same in all panels
-LEFT = 2.36  # width of the column of model names
+LEFT = 2.05  # width of the column of model names
 
-ARM = {  # manuscript name: (code arm, colour)
-    "Gain-shift recurrence (4 steps)": ("A-flex-T4", FOAM),
-    "Gain-shift recurrence (2 steps)": ("A-flex-T2", FOAM.lighter()),
+MODEL = "A-flex-T2"  # Gain-shift recurrence on static images
+ARM = {  # static images, manuscript name: (code arm, colour)
+    "Gain-shift recurrence": (MODEL, FOAM),
     "Fixed-sign recurrence": ("A-flex-fly-fixed", IRIS),
-    "Additive recurrence": ("A-flex-additive", GOLD.lighter()),
     "Stateless gating": ("A-flex-stateless", GOLD),
     "Single-pass (width-matched)": ("A-flex-ff-wide", ROSE),
-    "Single-pass (depth-matched)": ("A-flex-ff-deep", ROSE),
     "Single-pass (parameter-matched)": ("A-flex-ff-params", ROSE.lighter()),
 }
 BY_CODE = {code: (name, hue) for name, (code, hue) in ARM.items()}
+SEQ_MODEL = "A-flex-T4-gcarry"  # Gain-shift recurrence on four-frame sequences
 SEQ_ARMS = [  # sequences: the single-pass control averages its predictions over frames
-    ("Gain-shift recurrence + global memory", "A-flex-T4-gcarry", FOAM),
-    ("Gain-shift recurrence (4 steps)", "A-flex-T4", FOAM.lighter()),
+    ("Gain-shift recurrence", SEQ_MODEL, FOAM),
     ("Stateless gating", "A-flex-stateless", GOLD),
     ("Single-pass (frame-averaged)", "A-flex-ff-wide", ROSE),
 ]
@@ -113,23 +115,21 @@ def build():
     # ------------------------------------------------------------------ A: static CIFAR-100
     title_at(fig, LEFT, 0.24, "a", "Static CIFAR-100, top-1 accuracy")
     a1 = grids["confirm_a1"]
-    cw, gap, top = 1.20, 0.42, 0.62
-    for j, (head, key) in enumerate(
-        (("Clean", "test/top1"), ("CIFAR-100-C corruptions", "test/cifar100c_abs_mca"), ("Occluded", "test/occluded"))
-    ):
+    cw, gap, top = 1.70, 0.55, 0.62
+    for j, (head, key) in enumerate((("Clean", "test/top1"), ("CIFAR-100-C corruptions", "test/cifar100c_abs_mca"))):
         x = LEFT + j * (cw + gap)
         text_at(fig, x, top - 0.08, head, color=INK)
         ax = axes_at(fig, x, top, cw, len(ARM) * ROW)
         bars(ax, [(name, a1[code][key]["mean"], hue) for name, (code, hue) in ARM.items()], labels=j == 0)
 
-    # --------------------------------------------- B: pre-registered contrasts on CIFAR-100-C
-    top = 3.30
+    # ------------------------------- B: contrasts with the four static controls on CIFAR-100-C
+    top = 2.73
     title_at(fig, LEFT, top - 0.34, "b", "Paired differences on CIFAR-100-C")
-    contrasts = [c for c in STATS["comparisons"] if c["metric"] == "test/cifar100c_abs_mca"]
-    rows = []  # a header row before each group of contrasts
-    for steps in ("2", "4"):
-        rows.append(f"Gain-shift recurrence ({steps} steps) minus")
-        rows += [c for c in contrasts if c["arm_a"].endswith(steps)]
+    contrasts = {
+        c["arm_b"]: c for c in STATS["comparisons"] if c["metric"] == "test/cifar100c_abs_mca" and c["arm_a"] == MODEL
+    }
+    controls = [code for code, _ in ARM.values() if code != MODEL]  # the order of panel A
+    rows = ["Gain-shift recurrence minus"] + [contrasts[code] for code in controls]  # a header row, then the contrasts
     bw = 1.3
     ax = axes_at(fig, LEFT, top, bw, len(rows) * ROW)
     ax.axvline(0, color=AXIS, linewidth=1.2, zorder=1)
@@ -165,12 +165,12 @@ def build():
     bare(ax, keep_x=True)
 
     # ------------------------------------------------ C: learned inhibitory share of feedback
-    dx_label, dx, dw = 5.03, 6.14, 0.96
+    dx_label, dx, dw = 4.72, 5.83, 0.96
     title_at(fig, dx_label, top - 0.34, "c", "Inhibitory feedback")
     tasks = (
-        ("Static", grids["confirm_a1"]["A-flex-T4"]),
-        ("Shifting glimpses", grids["confirm_a2_saccade"]["A-flex-T4-gcarry"]),
-        ("Dynamic clutter", grids["confirm_a2_clutter"]["A-flex-T4"]),
+        ("Static", grids["confirm_a1"][MODEL]),
+        ("Shifting glimpses", grids["confirm_a2_saccade"][SEQ_MODEL]),
+        ("Dynamic clutter", grids["confirm_a2_clutter"][SEQ_MODEL]),
     )
     d_rows, d_ys = [("Fly connectome", 69.0, IRIS)], [0]
     for k, (task, run) in enumerate(tasks):  # a header row with the task, then one bar per recurrent stage
@@ -186,17 +186,15 @@ def build():
         t.set_bbox(dict(boxstyle="square,pad=0.12", fc="white", ec="none"))
 
     # ------------------------------------------------------- D: sequential Tiny-ImageNet
-    top = 6.48
+    top = 5.91
     title_at(fig, LEFT, top - 0.62, "d", "Sequential Tiny-ImageNet, top-1 accuracy")
-    cw, gap, group_gap = 0.54, 0.24, 0.40
+    cw, gap, group_gap = 0.80, 0.30, 0.50
     x = LEFT
     for g, (regime, grid) in enumerate(
         (("Shifting glimpses", "confirm_a2_saccade"), ("Dynamic clutter", "confirm_a2_clutter"))
     ):
         text_at(fig, x, top - 0.33, regime, color=INK, fontsize=8.5)
-        for j, (head, key) in enumerate(
-            (("Frame 1", "test/acc_t1"), ("Frame 4", "test/acc_t4"), ("6 frames", "test/acc_t6_gen"))
-        ):
+        for j, (head, key) in enumerate((("Frame 1", "test/acc_t1"), ("Frame 4", "test/acc_t4"))):
             text_at(fig, x, top - 0.08, head, fontsize=7.5)
             ax = axes_at(fig, x, top, cw, len(SEQ_ARMS) * ROW)
             bars(

@@ -6,12 +6,17 @@ code), each followed with one example.
 Every panel reads left to right: what the fly connectome shows (card), then the network that carries
 this rule, drawn as the real data path of one example input with the sizes of the code
 (`flyprior/models/v3/principle_a_flex.py`, `principle_b.py`, `principle_c.py`, `registry.py`).
-The arms drawn are `A-flex-T4` on dynamic clutter (frozen in `hypotheses_v3_A_flex.yaml`),
+The arms drawn are `A-flex-T4-gcarry` on dynamic clutter (the arm whose results the main text reports for both
+sequence tasks; `hypotheses_v3_A_flex.yaml` freezes it for shifting glimpses and `A-flex-T4`, the same network
+without the global state, for dynamic clutter),
 `B-flex-spatial` (`hypotheses_v3_B_flex.yaml`: `B-fly` with a learned gain on the message from the
 1/2 stream into the full-resolution stream, in every exchange) and `C-fly`.
 Checked at commit b088b3c (14 Dec 2026) by building the three models: every size on the
 figure is the size of a tensor in the forward pass. In A the lateral and feedback signals modulate the
-output of a core stage's first convolution, before its second one (`wiring="mid"`).
+output of a core stage's first convolution, before its second one (`wiring="mid"`). The global state of A is
+`GlobalReadoutCarry`: the output stage averaged over space (96 values) is mixed with the state of the previous
+frame by a learned gate, g_t = (1 - z) g_{t-1} + z g_cand, and the classifier reads g_t. It is not a connectome
+rule, so its boxes and arrows are grey.
 
 The example inputs are real training images, copied by `data/fig1_approaches/fetch_examples.py`.
 Three things on the figure are illustrations and not what the network computes on:
@@ -60,7 +65,7 @@ W = 6.9  # full width of a two-column page, in inches
 FLY_W = 1.45  # width of the fly card
 NX = FLY_W + 0.15  # left edge of the network zone
 TITLE_H, PANEL_GAP = 0.30, 0.22
-H_A, H_B, H_C = 2.30, 2.10, 2.72
+H_A, H_B, H_C = 2.59, 2.10, 2.72
 SMALL, TINY = 7.0, 6.5
 
 
@@ -185,9 +190,9 @@ def panel_a(ax, top):
         scale,
         pitch=0.21,
     )
-    label(ax, x, top - 1.50, "Feedback connections")
+    label(ax, x, top - 1.62, "Feedback connections")
     for i, (pct, name) in enumerate(((69, "inhibitory"), (31, "excitatory"))):
-        yc = top - 1.72 - i * 0.21
+        yc = top - 1.84 - i * 0.21
         sign_rect(ax, x, yc - 0.0575, pct * scale, 0.115, excite=bool(i))
         label(ax, x + pct * scale + 0.05, yc - 0.004, f"{pct}% {name}", color=SIGN.line)
 
@@ -196,10 +201,11 @@ def panel_a(ax, top):
     cols = [NX + lab_w + bw / 2 + k * pitch for k in range(4)]
     thumb = 0.50
     y_img = top - 0.40 - thumb
-    rows = {name: top - 1.11 - i * 0.29 for i, name in enumerate(("E", "L1", "L2", "D"))}
-    y_out = rows["D"] - 0.29
-    # the keys are the names of the modules in the code; the boxes carry the words of the manuscript
-    shown = {"E": "stem", "L1": "stage 1", "L2": "stage 2", "D": "output"}
+    rows = {name: top - 1.11 - i * 0.29 for i, name in enumerate(("E", "L1", "L2", "D", "G"))}
+    y_out = rows["G"] - 0.29
+    # the keys are the names of the modules in the code (G: the global readout carry); the boxes carry the words
+    # of the manuscript
+    shown = {"E": "stem", "L1": "stage 1", "L2": "stage 2", "D": "output", "G": "state"}
 
     for name, dims, yc in (
         ("4 frames", "48 × 48 pixels", y_img + thumb / 2),
@@ -207,6 +213,7 @@ def panel_a(ax, top):
         ("Recurrent stage 1", "48 channels, 24 × 24", rows["L1"]),
         ("Recurrent stage 2", "96 channels, 12 × 12", rows["L2"]),
         ("Output stage", "96 channels, 6 × 6", rows["D"]),
+        ("Global state", "96 values, gated", rows["G"]),
         ("Prediction", "200 classes", y_out),
     ):
         label(ax, NX, yc + 0.052, name, color=INK)
@@ -216,14 +223,15 @@ def panel_a(ax, top):
         label(ax, xc, y_img + thumb + 0.065, f"frame {k + 1}", size=TINY, ha="center")
         picture(ax, frames[k], xc - thumb / 2, y_img, thumb, thumb)
         flow(ax, (xc, y_img - 0.02), (xc, rows["E"] + bh / 2 + 0.015), head=5)
-        for name in ("E", "L1", "L2", "D"):
+        for name in ("E", "L1", "L2", "D", "G"):
             box(ax, xc, rows[name], bw, bh, shown[name], RULE if name in ("L1", "L2") else LAYER)
-        for a, b in (("E", "L1"), ("L1", "L2"), ("L2", "D")):
+        for a, b in (("E", "L1"), ("L1", "L2"), ("L2", "D"), ("D", "G")):
             flow(ax, (xc, rows[a] - bh / 2 - 0.012), (xc, rows[b] + bh / 2 + 0.012), head=5)
-        flow(ax, (xc, rows["D"] - bh / 2 - 0.012), (xc, y_out + 0.045), head=5)
+        flow(ax, (xc, rows["G"] - bh / 2 - 0.012), (xc, y_out + 0.045), head=5)
         vector(ax, xc - 0.15, y_out, cells=5, cell=0.06, horizontal=True)
-        if k:  # from pass 2 on: lateral and feedback
+        if k:  # from frame 2 on: lateral and feedback, and the global state of the previous frame
             x0, x1 = cols[k - 1] + bw / 2 + 0.02, xc - bw / 2 - 0.02
+            flow(ax, (x0, rows["G"]), (x1, rows["G"]), lw=0.9, head=6)
             for name in ("L1", "L2"):
                 rule_flow(ax, (x0, rows[name]), (x1, rows[name]))
             rule_flow(ax, (x0, rows["L2"] + bh / 2 - 0.01), (x1, rows["L1"] - bh / 2 + 0.01))
@@ -254,8 +262,8 @@ def panel_a(ax, top):
     x_bar = lx + 0.34
     w_half = (tx + tw - 0.10 - x_bar) / 2
     for yc, name, words, ticks in (
-        (top - 1.57, "gain", ("suppresses", "amplifies"), ("× 0.14", "× 1", "× 7.4")),
-        (top - 1.95, "shift", ("subtracts", "adds"), ("−", "0", "+")),
+        (top - 1.70, "gain", ("suppresses", "amplifies"), ("× 0.14", "× 1", "× 7.4")),
+        (top - 2.14, "shift", ("subtracts", "adds"), ("−", "0", "+")),
     ):
         label(ax, lx, yc - 0.004, name, color=INK)
         for i, word in enumerate(words):
