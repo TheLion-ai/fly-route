@@ -9,10 +9,11 @@ Model names are the names of Table 2 of the manuscript; the code names of the ar
 A) EuroSAT with 2,000 training patches: mean top-1 accuracy, clean, under photometric shift and under band
    dropout at test time.
 B) BigEarthNet: mean macro mAP in the same three conditions.
-C) paired differences Fly switchboard minus control under the columns of A and B: mean over seeds with its
-   percentile bootstrap 95% confidence interval (10,000 resamples).
-D) EuroSAT: clean accuracy with 500 and with 2,000 training patches, and band-dropout accuracy without and
-   with band-dropout training.
+C) paired differences Fly switchboard minus control in the six conditions of A and B: mean over seeds with
+   its percentile bootstrap 95% confidence interval. The bootstrap is the one of `flyprior.stats.bootstrap.diff`
+   (10,000 resamples, seed 0), so the planned contrasts carry the numbers of Table 9 of the manuscript.
+D) EuroSAT: clean accuracy with 500 and with 2,000 training patches, and band-dropout accuracy of models
+   trained without and with band dropout (2,000 training patches).
 """
 
 import json
@@ -20,17 +21,20 @@ import json
 import matplotlib.pyplot as plt
 import numpy as np
 
-from figstyle import BAR_H, FOAM, GOLD, GREY, INK, INK2, IRIS, ROSE, bar_kw, bare, dot_grid, panel, save, use_style
+from figstyle import AXIS, BAR_H, FOAM, GOLD, INK, INK2, IRIS, ROSE, bar_kw, bare, interval, panel, save, use_style
 from paths import DATA, HERE
 
-WIDTH = 7.2  # inches, full page width
+W, H = 7.2, 8.02
+ROW = 0.19  # inches per row, the same in all panels
+LEFT = 2.02  # width of the column of model names
+
 ARMS = [  # manuscript name, code arm, colour: the fixed row order of the paper
     ("Fly switchboard", "C-fly", FOAM),
     ("Early dense fusion", "C-dense-early", ROSE),
     ("Late global fusion", "C-dense-late", GOLD),
     ("Permuted-band switchboard", "C-null", IRIS),
 ]
-ROWS = [(name, hue) for name, _, hue in ARMS]
+CONDITIONS = [("Clean", "Clean"), ("Photometric\nshift", "Photometric shift"), ("Band\ndropout", "Band dropout")]
 GRIDS = json.loads((DATA / "fig4_spectral.json").read_text())["grids"]
 
 
@@ -39,222 +43,154 @@ def per_seed(grid, key):
     return {name: GRIDS[grid][arm][f"test/{key}"] for name, arm, _ in ARMS}
 
 
-def means(values):
-    return {name: float(np.mean(v)) for name, v in values.items()}
-
-
 def paired_diff(fly, ctrl, n_boot=10_000, seed=0):
     """Mean seed-matched difference fly - control with a percentile bootstrap 95% confidence interval."""
     d = np.asarray(fly, float) - np.asarray(ctrl, float)
     rng = np.random.default_rng(seed)
     boots = d[rng.integers(0, len(d), size=(n_boot, len(d)))].mean(axis=1)
-    lo, hi = np.percentile(boots, [2.5, 97.5])
+    lo, hi = np.quantile(boots, [0.025, 0.975])
     return d.mean(), lo, hi
 
 
-def arm_bars(ax, values, title, labels=True):
-    """Mean values as horizontal bars in the fixed model order, the value after each bar in its colour."""
-    for y, (name, hue) in enumerate(ROWS):
-        ax.barh(y, values[name], height=BAR_H, **bar_kw(hue))
+def axes_at(fig, x, top, w, h):
+    """An axes placed in inches: left edge x, upper edge `top` inches below the top of the figure."""
+    return fig.add_axes([x / W, 1 - (top + h) / H, w / W, h / H])
+
+
+def text_at(fig, x, top, s, **kw):
+    kw.setdefault("ha", "left")
+    kw.setdefault("va", "baseline")
+    kw.setdefault("fontsize", 8)
+    kw.setdefault("color", INK2)
+    return fig.text(x / W, 1 - top / H, s, **kw)
+
+
+def title_at(fig, x, top, letter, text):
+    text_at(fig, x, top, panel(letter, text), fontsize=9.5, fontweight="bold", color=INK)
+
+
+def signed(v):
+    return f"{v:+.2f}".replace("-", "−")
+
+
+def bars(ax, values, labels, xlabel):
+    """One column of bars on a whole 0-100% axis in the fixed model order, the mean after each bar."""
+    for y, (name, _, hue) in enumerate(ARMS):
+        value = float(np.mean(values[name]))
+        ax.barh(y, value, height=BAR_H, **bar_kw(hue))
         ax.annotate(
-            f"{values[name]:.1f}",
-            xy=(values[name], y),
+            f"{value:.1f}",
+            xy=(value, y),
             xytext=(3, 0),
             textcoords="offset points",
             va="center",
-            ha="left",
             fontsize=8,
             color=hue.line,
         )
-    ax.set_ylim(len(ROWS) - 0.5, -0.5)
-    ax.set_xlim(0, 145)
-    ax.set_yticks(range(len(ROWS)), [name for name, _ in ROWS] if labels else [])
-    if not labels:
-        ax.tick_params(axis="y", length=0)
-    ax.set_title(title, loc="left", fontsize=8.5, fontweight="normal", color=INK, pad=4)
-    bare(ax)
-
-
-def nice_tick(lim):
-    """Largest of 50, 20, 10, ... inside 80% of the half-range, so neighbouring columns never touch."""
-    for t in (50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1):
-        if t <= 0.8 * lim:
-            return t
-    return lim
-
-
-def delta_grid(fig, spec, controls, metrics, deltas, title, lim, label_rows=True):
-    """Paired differences: one column per metric, one row per control, a dot (mean) and a line (95% CI) in the
-    control's colour around a grey zero line. deltas: {(control, metric): (mean, lo, hi)}."""
-    sub = spec.subgridspec(1, len(metrics), wspace=0.3)
-    axes = []
-    for j, metric in enumerate(metrics):
-        ax = fig.add_subplot(sub[0, j])
-        ax.axvline(0, color=GREY.fill, lw=1.2, zorder=0)
-        for y, (name, hue) in enumerate(controls):
-            m, lo, hi = deltas[(name, metric)]
-            ax.plot([lo, hi], [y, y], color=hue.fill, lw=2.4, solid_capstyle="round", zorder=2)
-            ax.plot(m, y, "o", ms=4.6, color=hue.line, zorder=3)
-        ax.set_ylim(len(controls) - 0.5, -0.5)
-        ax.set_xlim(-lim, lim)
-        t = nice_tick(lim)
-        ax.set_xticks([-t, 0, t])
-        ax.xaxis.set_major_formatter(lambda x, _: f"{x:+g}".replace("-", "−") if x else "0")
-        ax.tick_params(axis="x", length=3, labelsize=7.5)
-        bare(ax, keep_x=True)
-        if j == 0 and label_rows:
-            ax.set_yticks(range(len(controls)), [f"vs. {c}" for c, _ in controls])
-        else:
-            ax.set_yticks([])
-            ax.spines["left"].set_visible(False)
-        axes.append(ax)
-    if title:
-        axes[0].annotate(
-            title,
-            xy=(0, 1),
-            xycoords="axes fraction",
-            xytext=(0, 8),
-            textcoords="offset points",
-            fontsize=9.5,
-            fontweight="bold",
-            color=INK,
-            ha="left",
-            va="bottom",
-        )
-    return axes
-
-
-def dumbbell(ax, left, right, left_label, right_label, title, labels=True, lim=(40, 100)):
-    """Two values per model joined by a line: an open circle (left) and a filled circle (right, labelled)."""
-    for y, (name, hue) in enumerate(ROWS):
-        a, b = left[name], right[name]
-        ax.plot([a, b], [y, y], color=hue.fill, lw=2.4, solid_capstyle="round", zorder=1)
-        ax.plot(a, y, "o", ms=5, mfc="white", mec=hue.line, mew=1.1, zorder=2)
-        ax.plot(b, y, "o", ms=5, color=hue.line, zorder=2)
-        ax.annotate(
-            f"{b:.1f}",
-            xy=(max(a, b), y),
-            xytext=(6, 0),
-            textcoords="offset points",
-            va="center",
-            fontsize=8,
-            color=hue.line,
-            bbox=dict(boxstyle="square,pad=0.12", fc="white", ec="none"),
-        )
-    first = ROWS[0][0]
-    for x, text in ((left[first], left_label), (right[first], right_label)):
-        ax.annotate(
-            text,
-            xy=(x, 0),
-            xytext=(0, 9),
-            textcoords="offset points",
-            ha="center",
-            va="bottom",
-            fontsize=7.5,
-            color=INK2,
-        )
-    ax.set_ylim(len(ROWS) - 0.5, -0.9)
-    ax.set_xlim(*lim)
-    ax.set_xticks(range(lim[0], lim[1] + 1, 20), [f"{t}%" for t in range(lim[0], lim[1] + 1, 20)])
-    dot_grid(ax, range(lim[0], lim[1] + 1, 10), span=(len(ROWS) - 0.5, -0.5))
-    ax.set_yticks(range(len(ROWS)), [name for name, _ in ROWS] if labels else [])
-    bare(ax, keep_x=True)
+    ax.set_xlim(0, 100)
+    ax.set_xticks([0, 50, 100])
+    ax.set_ylim(len(ARMS) - 0.5, -0.5)
+    ax.set_yticks(range(len(ARMS)), [name for name, _, _ in ARMS] if labels else [])
+    ax.set_xlabel(xlabel, fontsize=7.5)
     ax.tick_params(axis="x", length=3, labelsize=7.5)
+    bare(ax, keep_x=True)
     if not labels:
         ax.tick_params(axis="y", length=0)
-        ax.spines["left"].set_visible(False)
-    ax.set_title(title, loc="left", fontsize=8.5, fontweight="normal", color=INK, pad=16)
 
 
 def build():
     use_style()
-    e = {k: per_seed("confirm_c1_2k", k) for k in ("clean", "photo_shift", "band_drop")}
-    b = {k: per_seed("confirm_c2", k) for k in ("map_macro", "photo_shift", "band_drop")}
-    bd = per_seed("confirm_c1_2k_bd", "band_drop")
-    small = means(per_seed("confirm_c1_500", "clean"))
+    fig = plt.figure(figsize=(W, H))
+    datasets = [  # heading, values per condition, title of the value axis
+        ("EuroSAT", [per_seed("confirm_c1_2k", k) for k in ("clean", "photo_shift", "band_drop")], "Accuracy (%)"),
+        ("BigEarthNet", [per_seed("confirm_c2", k) for k in ("map_macro", "photo_shift", "band_drop")], "mAP (%)"),
+    ]
 
-    n_arm, n_ctrl = len(ROWS), len(ROWS) - 1
-    fig = plt.figure(figsize=(WIDTH, 6.9))
-    outer = fig.add_gridspec(
-        5, 2, height_ratios=[n_arm, 1.5, n_ctrl, 4.6, n_arm], hspace=0, wspace=0.10, left=0.24, right=0.98
-    )
-
-    # A, B: mean values in the fixed model order; the same columns continue below as paired differences (C)
-    heads = ("Clean", "Photometric\nshift", "Band\ndropout")
-    for spec, source, title, labels in (
-        (outer[0, 0], e, panel("a", "Sentinel-2 EuroSAT, top-1 accuracy"), True),
-        (outer[0, 1], b, panel("b", "Sentinel-2 BigEarthNet, macro mAP"), False),
+    # ------------------------------------------------ A, B: mean values in three test conditions
+    cw, gap, group_gap, top = 0.56, 0.32, 0.36, 0.86
+    group_w = 3 * cw + 2 * gap
+    for g, ((_, source, xlabel), title) in enumerate(
+        zip(datasets, ("Sentinel-2 EuroSAT, top-1 accuracy", "Sentinel-2 BigEarthNet, macro mAP"))
     ):
-        sub = spec.subgridspec(1, 3, wspace=0.3)
-        axes = []
-        for j, (head, values) in enumerate(zip(heads, source.values())):
-            ax = fig.add_subplot(sub[0, j])
-            arm_bars(ax, means(values), head, labels=labels and j == 0)
-            axes.append(ax)
-        axes[0].annotate(
-            title,
-            xy=(0, 1),
-            xycoords="axes fraction",
-            xytext=(0, 30),
-            textcoords="offset points",
-            fontsize=9.5,
-            fontweight="bold",
-            color=INK,
-            ha="left",
-            va="bottom",
-        )
+        x0 = LEFT + g * (group_w + group_gap)
+        title_at(fig, x0, 0.24, "ab"[g], title)
+        for j, ((head, _), values) in enumerate(zip(CONDITIONS, source)):
+            x = x0 + j * (cw + gap)
+            text_at(fig, x, top - 0.08, head, color=INK, linespacing=1.15)
+            bars(axes_at(fig, x, top, cw, len(ARMS) * ROW), values, labels=g == 0 and j == 0, xlabel=xlabel)
 
-    # C: paired differences, one column under each bar column
-    controls = ROWS[1:]
-    deltas, metrics_e, metrics_b = {}, [], []
-    for regime, source, metrics in (("E", e, metrics_e), ("B", b, metrics_b)):
-        for key, values in source.items():
-            metric = f"{regime} {key}"
-            metrics.append(metric)
-            for control, _ in controls:
-                deltas[(control, metric)] = paired_diff(values["Fly switchboard"], values[control])
-    lim = np.ceil(max(abs(x) for v in deltas.values() for x in v) * 1.1 / 5) * 5
-    ax_e = delta_grid(fig, outer[2, 0], controls, metrics_e, deltas, panel("c", "Paired differences"), lim)
-    delta_grid(fig, outer[2, 1], controls, metrics_b, deltas, "", lim, label_rows=False)
-    ax_e[0].annotate(
-        "Fly switchboard − control, percentage points",
-        xy=(0.61, 0),
-        xycoords=("figure fraction", "axes fraction"),
-        xytext=(0, -26),
-        textcoords="offset points",
-        ha="center",
-        va="top",
-        color=INK2,
-        fontsize=8.5,
-    )
+    # ------------------------------------------------ C: paired differences against each control
+    top = 3.12
+    title_at(fig, LEFT, top - 0.58, "c", "Paired differences, Fly switchboard minus control")
+    controls = ARMS[1:]
+    n_rows = len(CONDITIONS) * (len(controls) + 1)  # a header row before the controls of each condition
+    pw, numw = 1.10, 1.30
+    for g, (dataset, source, _) in enumerate(datasets):
+        x = LEFT + g * (pw + 0.12 + numw + 0.06)
+        x_num = x + pw + 0.12
+        text_at(fig, x, top - 0.30, dataset if g else "EuroSAT, 2,000 training patches", color=INK)
+        text_at(fig, x_num, top - 0.08, "Difference (95% CI)", fontsize=7.5)
+        ax = axes_at(fig, x, top, pw, n_rows * ROW)
+        ax.axvline(0, color=AXIS, linewidth=1.2, zorder=1)
+        ticks = []
+        for c, ((_, condition), values) in enumerate(zip(CONDITIONS, source)):
+            y0 = c * (len(controls) + 1)
+            if g == 0:
+                text_at(fig, LEFT - 0.09, top + (y0 + 0.5) * ROW, condition, ha="right", va="center", fontsize=8.5)
+            for k, (name, _, hue) in enumerate(controls):
+                y = y0 + 1 + k
+                ticks.append(y)
+                mean, lo, hi = paired_diff(values["Fly switchboard"], values[name])
+                interval(ax, mean, lo, hi, y, hue)
+                text_at(
+                    fig,
+                    x_num,
+                    top + (y + 0.5) * ROW,
+                    f"{signed(mean)} ({signed(lo)}, {signed(hi)})",
+                    va="center",
+                    color=hue.line,
+                )
+        ax.set_xlim(-10, 22)
+        ax.set_xticks([-10, 0, 10, 20], ["−10", "0", "+10", "+20"])
+        ax.set_ylim(n_rows - 0.5, -0.5)
+        ax.set_yticks(ticks, [name for name, _, _ in controls] * len(CONDITIONS) if g == 0 else [])
+        ax.set_xlabel("Difference (percentage points)", fontsize=7.5)
+        ax.tick_params(axis="x", length=3, labelsize=7.5)
+        bare(ax, keep_x=True)
+        if g:
+            ax.tick_params(axis="y", length=0)
 
-    # D: training samples and band-dropout training, EuroSAT
-    sub = outer[4, :].subgridspec(1, 2, wspace=0.2)
-    a1, a2 = fig.add_subplot(sub[0, 0]), fig.add_subplot(sub[0, 1])
-    # 500 and 2,000 patches are 6 points apart: on a 40-100% axis their labels would sit on top of each other
-    dumbbell(a1, small, means(e["clean"]), "500", "2,000", "Clean accuracy by training samples", lim=(80, 100))
-    dumbbell(
-        a2,
-        means(e["band_drop"]),
-        means(bd),
-        "off",
-        "on",
-        "Band-dropout accuracy without and with dropout training",
-        labels=False,
-    )
-    a1.annotate(
-        panel("d", "Sentinel-2 EuroSAT: training samples and band-dropout training"),
-        xy=(0, 1),
-        xycoords="axes fraction",
-        xytext=(0, 32),
-        textcoords="offset points",
-        fontsize=9.5,
-        fontweight="bold",
-        color=INK,
-        ha="left",
-        va="bottom",
-    )
-    save(fig, HERE, "fig4_spectral")
+    # ------------------------------------------------ D: training patches and band-dropout training
+    top = 6.82
+    title_at(fig, LEFT, top - 0.62, "d", "Sentinel-2 EuroSAT, top-1 accuracy")
+    cw, gap, group_gap = 0.90, 0.30, 0.50
+    groups = [
+        (
+            "Clean, by training patches",
+            [
+                ("500 patches", per_seed("confirm_c1_500", "clean")),
+                ("2,000 patches", per_seed("confirm_c1_2k", "clean")),
+            ],
+        ),
+        (
+            "Band dropout at test, by band-dropout training",
+            [
+                ("Without", per_seed("confirm_c1_2k", "band_drop")),
+                ("With", per_seed("confirm_c1_2k_bd", "band_drop")),
+            ],
+        ),
+    ]
+    x = LEFT
+    for g, (heading, columns) in enumerate(groups):
+        text_at(fig, x, top - 0.33, heading, color=INK, fontsize=8.5)
+        for j, (head, values) in enumerate(columns):
+            text_at(fig, x, top - 0.08, head, fontsize=7.5)
+            bars(axes_at(fig, x, top, cw, len(ARMS) * ROW), values, labels=g == 0 and j == 0, xlabel="Accuracy (%)")
+            x += cw + gap
+        x += group_gap - gap
+
+    plt.rcParams["savefig.bbox"] = None
+    save(fig, HERE, "fig4_spectral", formats=("png", "svg", "pdf"))
 
 
 if __name__ == "__main__":
