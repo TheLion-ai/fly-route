@@ -6,7 +6,7 @@ import argparse
 import json
 from pathlib import Path
 
-from flyprior.models.v3.registry import V3_ARMS
+from flyprior.models.v3.registry import A_FLEX_ARMS, V3_ARMS
 from flyprior.train.tracker import V3_ROOT
 from flyprior.train.v3_trainer import V3TrainConfig, sweep_v3_lr, train_v3_run
 
@@ -72,7 +72,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description="FlyPrior v3 pilot runner (seeds 100, 101)")
     p.add_argument("--grid", required=True)
     p.add_argument("--regime", required=True, choices=sorted(REGIME_DEFAULTS))
-    p.add_argument("--arms", default="all", help="Comma-separated arms or 'all'")
+    p.add_argument("--arms", default="all", help="Comma-separated arms, 'all', or 'flex'")
     p.add_argument("--seeds", default="100,101", help="Comma-separated pilot seeds (100,101)")
     p.add_argument("--dataset", default=None)
     p.add_argument("--subset", default="full")
@@ -82,20 +82,31 @@ def main() -> None:
     p.add_argument("--eval-batch-size", type=int, default=None)
     p.add_argument("--lr", type=float, default=None)
     p.add_argument("--optimizer", choices=["sgd", "adamw"], default=None)
+    p.add_argument("--grad-clip", type=float, default=1.0)
+    p.add_argument("--rec-weight-decay", type=float, default=0.0)
+    p.add_argument("--tar-weight", type=float, default=0.0)
+    p.add_argument("--step-loss-mode", choices=["legacy", "ramped"], default="legacy")
     p.add_argument("--band-drop-p", type=float, default=0.0)
+    p.add_argument("--seq-steps", type=int, default=4)
     p.add_argument("--seq-mode", choices=["saccade", "clutter"], default="saccade")
     p.add_argument("--sweep-lr", action="store_true")
     p.add_argument("--lrs", default=None, help="Comma-separated LRs for --sweep-lr")
     p.add_argument("--max-train-samples", type=int, default=None)
     p.add_argument("--max-val-samples", type=int, default=None)
     p.add_argument("--device", default=None)
+    p.add_argument("--fast", action="store_true", help="Disable deterministic ops for GPU speed")
     p.add_argument("--skip-completed", action="store_true")
     p.add_argument("--no-trackio", action="store_true")
     args = p.parse_args()
 
     d = REGIME_DEFAULTS[args.regime]
     principle = d["principle"]
-    arms = V3_ARMS[principle] if args.arms == "all" else [a.strip() for a in args.arms.split(",")]
+    if args.arms == "all":
+        arms = V3_ARMS[principle]
+    elif args.arms == "flex":
+        arms = list(A_FLEX_ARMS)
+    else:
+        arms = [a.strip() for a in args.arms.split(",")]
     seeds = [int(s.strip()) for s in args.seeds.split(",")]
     lrs = [float(x.strip()) for x in args.lrs.split(",")] if args.lrs else None
     eval_bs = (
@@ -121,9 +132,15 @@ def main() -> None:
             lr=args.lr or d["lr"],
             optimizer=args.optimizer or d["optimizer"],
             weight_decay=d["weight_decay"],
+            rec_weight_decay=args.rec_weight_decay,
+            tar_weight=args.tar_weight,
+            step_loss_mode=args.step_loss_mode,
+            grad_clip=args.grad_clip,
             warmup_epochs=min(5, max(1, (args.epochs or d["epochs"]) // 5)),
             band_drop_p=args.band_drop_p,
+            seq_steps=args.seq_steps,
             seq_mode=args.seq_mode,
+            deterministic=not args.fast,
             max_train_samples=args.max_train_samples,
             max_val_samples=args.max_val_samples,
             trackio_enabled=not args.no_trackio,

@@ -14,6 +14,7 @@ import torch.nn.functional as F
 from torch import nn
 
 from flyprior.models.v3.principle_a import FlyLatticeA
+from flyprior.models.v3.principle_a_flex import FlexRecurrentA
 
 
 def _boundary_band(mask: torch.Tensor, width: int = 2, ignore_index: int = 255) -> torch.Tensor:
@@ -152,7 +153,7 @@ def eval_classification_v3(
     model.eval()
     dev = mean.device
     n = len(y)
-    is_lattice = isinstance(model, FlyLatticeA) and model.recurrent
+    is_lattice = isinstance(model, (FlyLatticeA, FlexRecurrentA)) and model.recurrent
     n_steps = (steps or model.timesteps) if is_lattice else (steps if sequential else 1)
 
     step_correct = np.zeros(n_steps, dtype=np.int64)

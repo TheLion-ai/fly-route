@@ -27,6 +27,7 @@ from flyprior.data.v3_transforms import (
 )
 from flyprior.eval.v3_metrics import eval_classification_v3, eval_segmentation_v3
 from flyprior.models.v3.principle_a import FlyLatticeA
+from flyprior.models.v3.principle_a_flex import FlexRecurrentA
 from flyprior.models.v3.principle_c import SwitchboardC
 from flyprior.models.v3.registry import BIGEARTHNET_BANDS, EUROSAT_BANDS, build_v3_model
 from flyprior.probes.neurophys import effective_rank, run_all_probes
@@ -86,6 +87,9 @@ class V3TrainConfig:
     base_dir: Path | None = None
     data_dir: Path | None = None
     trackio_enabled: bool = True
+    rec_weight_decay: float = 0.0  # >0: own decay group for recurrent/modulator weights
+    tar_weight: float = 0.0  # weight of model.last_tar_loss (temporal activation reg.)
+    step_loss_mode: str = "legacy"  # "legacy" | "ramped" step weights for (T, B, C) logits
 
 
 def _pick_device(device: torch.device | str | None) -> torch.device:
@@ -225,6 +229,16 @@ def _to_cpu_split(mapped, max_samples: int | None = None) -> Split:
 def _make_optimizer(model: nn.Module, cfg: V3TrainConfig) -> torch.optim.Optimizer:
     decay_params: list[torch.Tensor] = []
     no_decay_params: list[torch.Tensor] = []
+    rec_params: list[torch.Tensor] = []
+    rec_markers = (
+        "lat_cells",
+        "fb_cells",
+        "modulators",
+        "carries",
+        "readout_carry",
+        "lat_mods",
+        "fb_mods",
+    )
     gate_markers = (
         "lat_mods",
         "fb_mods",
@@ -237,7 +251,14 @@ def _make_optimizer(model: nn.Module, cfg: V3TrainConfig) -> torch.optim.Optimiz
     for name, p in model.named_parameters():
         if not p.requires_grad:
             continue
-        if p.ndim <= 1 or any(tok in name for tok in gate_markers):
+        if (
+            cfg.rec_weight_decay > 0.0
+            and p.ndim > 1
+            and "gate_logits" not in name
+            and any(tok in name for tok in rec_markers)
+        ):
+            rec_params.append(p)
+        elif p.ndim <= 1 or any(tok in name for tok in gate_markers):
             no_decay_params.append(p)
         else:
             decay_params.append(p)
@@ -245,6 +266,8 @@ def _make_optimizer(model: nn.Module, cfg: V3TrainConfig) -> torch.optim.Optimiz
         {"params": decay_params, "weight_decay": cfg.weight_decay},
         {"params": no_decay_params, "weight_decay": 0.0},
     ]
+    if rec_params:
+        groups.append({"params": rec_params, "weight_decay": cfg.rec_weight_decay})
     if cfg.optimizer == "adamw":
         return torch.optim.AdamW(groups, lr=cfg.lr)
     return torch.optim.SGD(groups, lr=cfg.lr, momentum=cfg.momentum, nesterov=True)
@@ -309,7 +332,7 @@ def _augment_batch(
 
 def _grad_norms(model: nn.Module) -> dict[str, float]:
     out: dict[str, float] = {}
-    if isinstance(model, FlyLatticeA):
+    if isinstance(model, (FlyLatticeA, FlexRecurrentA)):
         for name, mod in (("E", model.E), ("L", model.L_ff), ("D", model.D)):
             sq = sum(
                 float(p.grad.detach().float().pow(2).sum().item())
@@ -327,12 +350,30 @@ def _grad_norms(model: nn.Module) -> dict[str, float]:
     return out
 
 
+def _step_weights(t_len: int) -> list[float]:
+    """Ramped anytime-loss weights over t=1..T (later steps weigh more)."""
+    if t_len == 4:
+        return [0.15, 0.20, 0.25, 0.40]
+    if t_len == 2:
+        return [0.30, 0.70]
+    total = t_len * (t_len + 1) / 2
+    return [(k + 1) / total for k in range(t_len)]
+
+
 def _compute_loss(
     model: nn.Module,
     logits: torch.Tensor,
     y: torch.Tensor,
     cfg: V3TrainConfig,
 ) -> torch.Tensor:
+    loss = _task_loss(logits, y, cfg)
+    tar = getattr(model, "last_tar_loss", None)
+    if cfg.tar_weight > 0.0 and tar is not None:
+        loss = loss + cfg.tar_weight * tar
+    return loss
+
+
+def _task_loss(logits: torch.Tensor, y: torch.Tensor, cfg: V3TrainConfig) -> torch.Tensor:
     if cfg.regime == "B2":
         return F.cross_entropy(logits.float(), y.long(), ignore_index=255)
     if cfg.dataset == "m_bigearthnet":
@@ -343,6 +384,15 @@ def _compute_loss(
         loss_t = F.cross_entropy(logits[-1].float(), y.long(), label_smoothing=cfg.label_smoothing)
         if t_len == 1:
             return loss_t
+        if cfg.step_loss_mode == "ramped":
+            w = _step_weights(t_len)
+            return sum(
+                w[k]
+                * F.cross_entropy(logits[k].float(), y.long(), label_smoothing=cfg.label_smoothing)
+                for k in range(t_len)
+            )
+        if cfg.step_loss_mode != "legacy":
+            raise ValueError(f"Unknown step_loss_mode: {cfg.step_loss_mode!r}")
         aux = sum(
             F.cross_entropy(logits[k].float(), y.long(), label_smoothing=cfg.label_smoothing)
             for k in range(t_len - 1)
@@ -688,7 +738,7 @@ def train_v3_run(
                 dev.type, dtype=adtype or torch.float32, enabled=adtype is not None
             ):
                 if cfg.regime == "A2":
-                    if isinstance(model, FlyLatticeA) and model.recurrent:
+                    if isinstance(model, (FlyLatticeA, FlexRecurrentA)) and model.recurrent:
                         logits = model.forward_all_steps(xb, steps=cfg.seq_steps)
                     else:
                         b, t_len = xb.shape[:2]
@@ -726,15 +776,28 @@ def train_v3_run(
             **val_metrics,
         }
         if epoch % cfg.mech_every == 0 or epoch == cfg.epochs - 1:
-            if hasattr(model, "mech_telemetry"):
+            is_flex = isinstance(model, FlexRecurrentA)
+            if hasattr(model, "mech_telemetry") and not is_flex:
                 row.update(model.mech_telemetry())
-            if isinstance(model, (FlyLatticeA, SwitchboardC)):
+            if isinstance(model, (FlyLatticeA, FlexRecurrentA, SwitchboardC)):
                 model.eval()
                 with torch.no_grad():
                     x_m = (val_split.x[: min(8, len(val_split.x))].to(dev).float() - mean) / std
                     model.trace = {}
-                    _ = model(x_m)
-                    if isinstance(model, FlyLatticeA) and "h_states" in model.trace:
+                    if is_flex:
+                        model.record_ei_stats = True
+                    try:
+                        _ = model(x_m)
+                    finally:
+                        if is_flex:
+                            model.record_ei_stats = False
+                    if is_flex:
+                        # E/I stats are filled by the record_ei_stats forward above
+                        row.update(model.mech_telemetry())
+                    if (
+                        isinstance(model, (FlyLatticeA, FlexRecurrentA))
+                        and "h_states" in model.trace
+                    ):
                         t_last = max(t for t, _ in model.trace["h_states"])
                         acts = torch.cat(
                             [

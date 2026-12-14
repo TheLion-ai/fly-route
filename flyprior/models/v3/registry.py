@@ -5,6 +5,7 @@ from __future__ import annotations
 from torch import nn
 
 from flyprior.models.v3.principle_a import FlyLatticeA
+from flyprior.models.v3.principle_a_flex import FlexRecurrentA
 from flyprior.models.v3.principle_b import GradualMultiResB, SegModelV3
 from flyprior.models.v3.principle_c import DenseEarlyV3, DenseLateV3, SwitchboardC
 from flyprior.util.seed import structure_rng
@@ -32,6 +33,44 @@ V3_ARMS = {
     "B": ["B-fly", "B-pyramid", "B-uniform", "B-anti-fly"],
     "C": ["C-fly", "C-dense-early", "C-dense-late", "C-null"],
 }
+
+# Principle A v4 (FlexRecurrentA) arms, kept apart from V3_ARMS so the frozen v3 grids are unchanged
+A_FLEX_ARMS = [
+    "A-flex-T2",
+    "A-flex-T4",
+    "A-flex-T4-gcarry",
+    "A-flex-ff-params",
+    "A-flex-ff-wide",
+    "A-flex-ff-deep",
+    "A-flex-stateless",
+    "A-flex-additive",
+    "A-flex-fly-fixed",
+    "A-flex-noreg",
+]
+
+_FLEX_REC = dict(base_width=24, wiring="mid", rec_drop_p=0.10, zoneout_p=0.05)
+
+
+def _flex_kwargs(arm: str, regime: str | None) -> dict:
+    """Default FlexRecurrentA kwargs for an A-flex arm."""
+    return {
+        "A-flex-T2": dict(_FLEX_REC, timesteps=2, ei_mode="shunting_film"),
+        "A-flex-T4": dict(_FLEX_REC, timesteps=4, ei_mode="shunting_film"),
+        "A-flex-T4-gcarry": dict(
+            _FLEX_REC, timesteps=4, ei_mode="shunting_film", global_readout_carry=True
+        ),
+        "A-flex-ff-params": dict(base_width=26, recurrent=False, ei_mode="none"),
+        "A-flex-ff-wide": dict(
+            base_width=24 if regime == "A2" else 30, recurrent=False, ei_mode="none"
+        ),
+        "A-flex-ff-deep": dict(base_width=24, recurrent=False, unshared_depth=2, ei_mode="none"),
+        "A-flex-stateless": dict(
+            base_width=24, timesteps=2, wiring="mid", ei_mode="shunting_film", stateless=True
+        ),
+        "A-flex-additive": dict(_FLEX_REC, timesteps=2, ei_mode="additive"),
+        "A-flex-fly-fixed": dict(_FLEX_REC, timesteps=2, ei_mode="fly_fixed"),
+        "A-flex-noreg": dict(base_width=24, timesteps=2, wiring="mid", ei_mode="shunting_film"),
+    }[arm]
 
 
 def build_v3_model(
@@ -80,6 +119,10 @@ def build_v3_model(
         kw = dict(base_width=48, timesteps=4, gates="free", recurrent=True)
         kw.update(overrides)
         return FlyLatticeA(in_ch=in_ch, num_classes=num_classes, gen=gen, **kw)
+
+    if arm in A_FLEX_ARMS:
+        kw = {**_flex_kwargs(arm, regime), **overrides}
+        return FlexRecurrentA(in_ch=in_ch, num_classes=num_classes, gen=gen, **kw)
 
     # Principle B arms
     b_map = {

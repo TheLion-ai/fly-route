@@ -20,6 +20,7 @@ from scipy.sparse.csgraph import maximum_flow
 from torch import nn
 
 from flyprior.models.v3.principle_a import FlyLatticeA
+from flyprior.models.v3.principle_a_flex import FlexRecurrentA
 from flyprior.models.v3.principle_b import GradualMultiResB, SegModelV3
 from flyprior.models.v3.principle_c import SwitchboardC
 from flyprior.probes.stimuli import (
@@ -123,6 +124,28 @@ def signed_erf_2d(
             model.ablate_fb = old_ablate
         return np.stack(maps, axis=0).astype(np.float32)
 
+    if isinstance(model, FlexRecurrentA):
+        # Target is the L1 state h^1_t, read graph-attached from the trace (`h_live`), so the
+        # gradient reaches x_in through every step 1..t, with feedback ablated if requested.
+        old_ablate, old_trace = model.ablate_fb, model.trace
+        model.ablate_fb = ablate_fb
+        maps = []
+        try:
+            for t in range(1, steps + 1):
+                model.trace = {}
+                x_in = xb.detach().clone().requires_grad_(True)
+                _ = model.forward_all_steps(x_in, steps=t)
+                live = model.trace["h_live"]
+                act = live[(max(tk for tk, li in live if li == 0), 0)]
+                cy, cx = act.shape[-2] // 2, act.shape[-1] // 2
+                target = act[:, :, cy, cx].mean(dim=1).sum()
+                (grad,) = torch.autograd.grad(target, x_in)
+                g2d = grad.mean(dim=(0, 1)).detach().cpu().numpy()
+                maps.append(_crop_center(g2d, window))
+        finally:
+            model.ablate_fb, model.trace = old_ablate, old_trace
+        return np.stack(maps, axis=0).astype(np.float32)
+
     x_in = xb.detach().clone().requires_grad_(True)
     out = model(x_in)
     if out.dim() == 4:
@@ -137,7 +160,7 @@ def signed_erf_2d(
 
 def _extract_unit_features(model: nn.Module, x: torch.Tensor) -> torch.Tensor:
     """Extract spatial-mean feature vector `(B, U)` of the main representation layer."""
-    if isinstance(model, FlyLatticeA):
+    if isinstance(model, (FlyLatticeA, FlexRecurrentA)):
         model.trace = {}
         with torch.no_grad():
             if x.dim() == 5:
@@ -194,7 +217,7 @@ def measure_dsi_osi(
     for stim in (fast, slow):
         pol_list = []
         for p in range(2):
-            x_seq = stim[p] if isinstance(model, FlyLatticeA) else stim[p, :, -1]
+            x_seq = stim[p] if isinstance(model, (FlyLatticeA, FlexRecurrentA)) else stim[p, :, -1]
             feats = _extract_unit_features(model, x_seq).cpu().numpy()  # (24, U)
             pol_list.append(feats.T)  # (U, 24)
         roses.append(np.stack(pol_list, axis=-1))  # (U, 24, 2)
@@ -226,7 +249,7 @@ def measure_r_traces(
     panel = canonical_panel(size=size, in_ch=in_ch, n_total=64).to(dev)
     model.eval()
 
-    if not isinstance(model, FlyLatticeA):
+    if not isinstance(model, (FlyLatticeA, FlexRecurrentA)):
         feats = _extract_unit_features(model, panel)
         r_e, r_s = effective_rank(feats)
         traces = np.zeros((64, 1, 1, 3), dtype=np.float32)
@@ -433,7 +456,7 @@ def run_all_probes(
 
     _, in_ch, h, w = x_val.shape
     size = min(h, w)
-    steps = model.timesteps if isinstance(model, FlyLatticeA) else 1
+    steps = model.timesteps if isinstance(model, (FlyLatticeA, FlexRecurrentA)) else 1
 
     polar, dsi, osi, pref = measure_dsi_osi(model, size=size, in_ch=in_ch, steps=steps, device=dev)
     fri, c50 = measure_fri_c50(model, size=size, in_ch=in_ch, device=dev)
@@ -453,7 +476,7 @@ def run_all_probes(
         "r_ent": np.asarray(r_ents, dtype=np.float32),
         "r_stable": np.asarray(r_stables, dtype=np.float32),
     }
-    if isinstance(model, FlyLatticeA):
+    if isinstance(model, (FlyLatticeA, FlexRecurrentA)):
         xai["erf_inh_ablated"] = signed_erf_2d(
             model, x_val, steps=steps, ablate_fb="inh", device=dev
         )
