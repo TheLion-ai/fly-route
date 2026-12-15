@@ -1,12 +1,13 @@
 # Paper figures
 
 The scripts in this folder draw the figures of the manuscript. Each script writes its figure next to itself
-as PNG and SVG (Figures 1, 2 and 5 also as PDF). The rendered files are not kept in git: run the script to
+as PNG and SVG (Figures 1, 2, 3 and 5 also as PDF). The rendered files are not kept in git: run the script to
 get them.
 
 ```
 uv run python paper_figures/fig1_approaches.py
 uv run python paper_figures/fig2_temporal.py
+uv run python paper_figures/fig3_spatial.py
 uv run python paper_figures/fig4_spectral.py
 uv run python paper_figures/fig5_probes_c.py
 ```
@@ -28,8 +29,10 @@ cache; run it only to change an example.
 accuracy on static CIFAR-100, the paired differences on CIFAR-100-C, the share of inhibitory feedback, and
 accuracy on sequential Tiny-ImageNet. The script reads `results/summary/v3/confirm_stats_A_flex_n8.json`.
 
-**Figure 3** will show the results for spatial resolution (Principle B in the code). It has no script yet,
-because the confirmation runs are not finished.
+**Figure 3, `fig3_spatial.py`.** Results for spatial resolution (Principle B in the code) on the held-out
+splits, 8 seeds: ADE20K segmentation scores, Tiny-ImageNet accuracy at the original scale and averaged over
+five test scales, and the paired differences between models. The script reads
+`results/summary/v3/confirm_b_flex_b1_n8.json` and `results/summary/v3/confirm_b_flex_b2_n8.json`.
 
 **Figure 4, `fig4_spectral.py`.** Results for spectral routing (Principle C in the code) on the test split,
 8 seeds:
