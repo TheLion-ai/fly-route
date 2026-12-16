@@ -28,4 +28,3 @@ def test_paired_bootstrap_test():
     # At n=8 with m=10 directional contrasts, 8/8 win rejects Holm-Bonferroni (0.0391 <= 0.05)
     holm10 = holm_bonferroni([out_dir["p_raw"]] + [0.5] * 9)
     assert holm10[0]["reject"] is True
-

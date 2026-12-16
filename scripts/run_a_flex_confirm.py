@@ -407,9 +407,7 @@ def generate_report(base_dir: Path, seeds: list[int]) -> dict[str, Any]:
     for grid, metric, arm_a, arm_b in comp_specs:
         da = raw_by_grid.get(grid, {}).get(arm_a, {})
         db = raw_by_grid.get(grid, {}).get(arm_b, {})
-        common = sorted(
-            s for s in set(da) & set(db) if metric in da[s] and metric in db[s]
-        )
+        common = sorted(s for s in set(da) & set(db) if metric in da[s] and metric in db[s])
         if len(common) >= 2:
             va = np.array([da[s][metric] for s in common], dtype=float)
             vb = np.array([db[s][metric] for s in common], dtype=float)

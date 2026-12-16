@@ -96,7 +96,7 @@ EUROSAT_URL = (
 
 
 def data_root() -> Path:
-    return Path(os.environ.get("FLYPRIOR_DATA", "/Users/barbaraklaudel/.cache/flyprior-data"))
+    return Path(os.environ.get("FLYPRIOR_DATA", Path.home() / ".cache" / "flyprior-data"))
 
 
 def band_groups(name: str) -> dict[str, tuple[int, ...]]:

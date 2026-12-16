@@ -3,7 +3,7 @@
     python paper_figures/fig2_temporal.py
 
 Every number is read from `results/summary/v3/confirm_stats_A_flex_n8.json` of this repository (test split,
-seeds 0-7, 128 runs; written by `scripts/run_v3_stats.py`). Set FLYPRIOR_REPO to read another checkout.
+seeds 0-7, 128 runs; runs made by `scripts/run_a_flex_confirm.py`). Set FLYPRIOR_REPO to read another checkout.
 Model names are the names of Table 2 of the manuscript; the code names of the arms are in ARM and SEQ_ARMS.
 The figure shows the models of the main text only: "Gain-shift recurrence" is the two-step model on static
 images (`A-flex-T2`) and the four-frame model with the gated global pooled state on sequences

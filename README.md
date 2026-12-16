@@ -2,13 +2,20 @@
 
 flyprior tests three organizing principles of the fly visual connectome (Hoeller et al., Cell 2026) as inductive biases in small vision networks of 1.0 to 1.5 M parameters. Each principle is built into one network and compared with controls that keep its parameter and FLOP budget but remove or shuffle the structure. The same metrics the connectome analysis used (input-normalized weight graph, flow-model layers, feedforward/lateral/feedback share, input-channel barcodes, like-to-like, effective receptive field) are then run on every trained network, after the pipeline has reproduced the published fly values.
 
+The repository holds two studies:
+
+- **v2, November 2026** (`SPEC.md`): the pre-registered workshop study, described in the next three sections. Its grids are finished; it stays here because v3 builds on its code and its results are reported whatever their direction.
+- **v3, December 2026** (`docs/SPEC_v3.md`): redesigned models, datasets and controls. The figures in `paper_figures/` show v3 runs. See [v3](#v3) below.
+
+## v2 design
+
 | Principle | Dataset | Fly-derived arm | Controls |
 |---|---|---|---|
 | A. Recurrence budget with sign structure | CIFAR-100 (robustness: CIFAR-100-C) | A-fly: 45/43/12 feedforward/lateral/feedback split, 69% inhibitory feedback gate | A-null (split permuted, random signs), A-ff (all feedforward, FLOPs only); A-free for the A3 measurement |
 | B. Abundance sets resolution | Tiny-ImageNet, Oxford-IIIT Pet segmentation | B-fly: four resolution groups per stage, channels doubling as resolution halves | B-null (pyramid), B-shuffle (channels permuted across resolutions); both FLOPs only |
 | C. Channel reliance narrows with depth | EuroSAT, 13 bands in five groups | C-fly: channel-pure towers, sparse two-group gate, four-channel bottleneck | C-dense-early, C-dense-late, C-null (same sparsity, random assignment) |
 
-## How the study is kept honest
+## How v2 is kept honest
 
 - The hypotheses are pre-registered in `hypotheses.yaml`; `hypotheses.lock` holds its hash and timestamp. Changes go through dated amendments only.
 - Inside a principle every control matches the fly arm within 3% in parameters and unrolled FLOPs (FLOPs only for A-ff, B-null and B-shuffle); `scripts/check_match.py` fails a launch otherwise, and both numbers appear in every table and figure.
@@ -21,7 +28,7 @@ flyprior tests three organizing principles of the fly visual connectome (Hoeller
 
 `results/runs/<arm>-s<seed>.json` (one record per run) is the only source of tables and figures.
 
-## Quickstart
+## Quickstart (v2)
 
 Python 3.11 and [uv](https://docs.astral.sh/uv/). Every command below runs as `uv run python ...`.
 
@@ -58,9 +65,31 @@ python scripts/archive.py --identify "Co-author"   # anonymized code archive
 
 A training run is identified by its arm and seed. Overrides other than `arm`, `seed`, `wandb.*` and `post_freeze` make a development run, written to `results/dev/` and never read by tables. Set `wandb.mode=disabled` (or `WANDB_MODE=disabled`) to run without the metrics mirror.
 
+## v3
+
+Code lives next to v2 under `v3` names: `flyprior/models/v3/`, `flyprior/data/v3_*.py`, `flyprior/train/v3_trainer.py`, `flyprior/eval/v3_*.py`, `flyprior/stats/v3_stats.py`, `flyprior/probes/`. Each family was run twice; the second round is the one in the paper figures.
+
+| Family | First round (hypotheses, summary) | Second round (hypotheses, runner, summary) |
+|---|---|---|
+| A, time | `hypotheses_v3_A.yaml`, `confirm_stats_A_n4` | `hypotheses_v3_A_flex.yaml`, `scripts/run_a_flex_confirm.py`, `confirm_stats_A_flex_n8` |
+| B, scale | `hypotheses_v3_B.yaml`, `confirm_stats_B_n4` | `hypotheses_v3_B_flex.yaml`, `scripts/run_b_flex.py`, `confirm_b_flex_b1_n8`, `confirm_b_flex_b2_n8` |
+| C, spectrum | `hypotheses_v3_C.yaml`, `confirm_stats_C_n8` | `hypotheses_v3_C_rev.yaml`, `scripts/runpod/run_c_rev.sh`, `confirm_stats_C_rev_n8` |
+
+Summaries are in `results/summary/v3/`. Each `hypotheses_v3_*.lock` holds the hash of its YAML file; neither is edited.
+
+```
+python scripts/download_data_v3.py --datasets cifar100 cifar100c tiny_imagenet ade20k m_eurosat m_bigearthnet
+python -m flyprior.budget.v3_match                 # parameter and FLOP budgets of the v3 arms
+python scripts/run_a_flex_confirm.py               # A, resumable
+python scripts/run_b_flex.py full --data-dir $FLYPRIOR_DATA --out results/v3_b_flex
+bash scripts/runpod/run_c_rev.sh confirm           # C, on a RunPod GPU
+python paper_figures/fig1_approaches.py            # and fig2 to fig5; see paper_figures/README.md
+```
+
 ## Layout
 
 - `configs/`: Hydra configuration; `harness.yaml` (shared training), `connectome.yaml` (analysis settings), `arm/<arm>.yaml`, `matched/<arm>.yaml` (matcher output).
 - `flyprior/`: data, models, budget counting and matching, training, evaluation, connectome metrics, statistics, energy, figures and report.
 - `scripts/`: every entrypoint above. `tests/`: `task test` (CPU, under two minutes) and `task test-slow` (cross-check and smoke runs); `task lint` runs ruff.
+- `paper_figures/`: the scripts, inputs and style of the manuscript figures.
 - `results/`: run records, checkpoints, tables and figures; only `results/summary/` and `results/crosscheck/` are versioned.

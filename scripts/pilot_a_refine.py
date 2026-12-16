@@ -90,9 +90,7 @@ def run_a2_ramped_arm(
                 else:
                     b, t_len = xb.shape[:2]
                     per_t = model(xb.flatten(0, 1)).view(b, t_len, -1).transpose(0, 1)
-                    logits = torch.stack(
-                        [per_t[: k + 1].mean(dim=0) for k in range(t_len)], dim=0
-                    )
+                    logits = torch.stack([per_t[: k + 1].mean(dim=0) for k in range(t_len)], dim=0)
             loss = sum(
                 w * F.cross_entropy(logits[k].float(), yb, label_smoothing=0.1)
                 for k, w in enumerate(step_weights)
@@ -289,9 +287,9 @@ def main() -> None:
         tr_y = train_split.y.to(device)
         seq_fn = make_saccadic_sequence if seq_mode == "saccade" else make_dynamic_clutter_sequence
         seq_kw = {"crop_size": 32} if seq_mode == "saccade" else {"out_size": 48}
-        val_seq = seq_fn(
-            val_split.x, T=4, gen=torch.Generator("cpu").manual_seed(42), **seq_kw
-        ).to(device)
+        val_seq = seq_fn(val_split.x, T=4, gen=torch.Generator("cpu").manual_seed(42), **seq_kw).to(
+            device
+        )
         val_y = val_split.y.to(device)
 
         key = args.part

@@ -157,9 +157,7 @@ def evaluate_confirm_run(
     run_path = Path(run_path)
     manifest = load_manifest(run_path)
     resolved_lock = (
-        Path(lock_path)
-        if lock_path is not None
-        else prereg_lock_path(manifest.get("principle"))
+        Path(lock_path) if lock_path is not None else prereg_lock_path(manifest.get("principle"))
     )
     if not resolved_lock.is_file():
         raise PermissionError(

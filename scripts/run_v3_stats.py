@@ -184,9 +184,7 @@ def main() -> None:
     args = p.parse_args()
     seeds = tuple(int(s.strip()) for s in args.seeds.split(","))
     families = tuple(f.strip().upper() for f in args.families.split(",") if f.strip())
-    run_stats(
-        base_dir=args.base_dir, seeds=seeds, families=families, alternative=args.alternative
-    )
+    run_stats(base_dir=args.base_dir, seeds=seeds, families=families, alternative=args.alternative)
 
 
 if __name__ == "__main__":

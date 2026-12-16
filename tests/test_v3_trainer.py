@@ -218,4 +218,3 @@ def test_vectorized_boundary_band_equivalence():
         got = _boundary_band(m, width=2, ignore_index=255)
         ref = _ref_boundary_band(m, 2, 255)
         assert torch.equal(got, ref)
-
