@@ -479,3 +479,13 @@ Screen B3 (`results/pilot/sB3.txt`): `width_ratio` 1.5, 2.5 and 3 on `pool_down`
 - Same confounds as B2 (`group_blocks` and `base_width` differ between rows) and the same limits: two selection seeds, 30 of 100 epochs.
 
 Not run: `gradual` + `width_ratio` 2.5 without `pool_down` and `neighbours`, any full-schedule run, any 8-seed run, the segmentation fine-tune of a follow-up variant. No B variant is taken to seeds 0 to 7. Pods flyprior-2, 3 and 4 were removed after the screen; their final checkpoints, records and logs are in `results/pod_backup/`.
+
+## 2026-12-16
+
+### Interaction of band groups: the R(0) term (v3, Principle C, Figure 5B)
+
+The probe computed S_ij = R(i+j) - R(i) - R(j), where R is the mean absolute logit with only the named band groups present. The response to an all-zero input, R(0), was left out, so a network without interaction got -R(0) instead of 0. The formula is now S_ij = R(i+j) - R(i) - R(j) + R(0) (`band_group_synergy` in `flyprior/probes/neurophys.py`), with a test on an additive network, and the probe also stores `zero_response`.
+
+The run files are unchanged. `paper_figures/export_inputs.py` measures R(0) on each `best.pt` and adds it. Check: the probe re-run from the 64 checkpoints of `confirm_c1_2k` and `confirm_c2` on the same 16 validation patches reproduces the stored uncorrected values within 0.003.
+
+Mean of the 10 pairs on EuroSAT with 2,000 training patches, 8 seeds, before and after (SD after): C-fly -1.27, 0.02 (0.07); C-dense-early -1.00, 0.06 (0.16); C-dense-late -1.16, 0.01 (0.03); C-null -1.46, 0.04 (0.06). The earlier differences between models were differences in R(0), and the corrected mean is within one SD of zero in every model. C-dense-late adds its towers in a linear head, so its logits have no interaction by construction; its non-zero pairs (up to 0.12) come from the absolute value in R and show how small a value this probe can resolve.

@@ -5,14 +5,17 @@ confirmation runs with 8 seeds.
 
 Every number is read from `data/fig5_probes_c.json`: the probe outputs of the Principle C confirmation runs
 (`results/v3_c_rev/<grid>/<arm>/seed_<0-7>/xai_probes.npz`), written by `export_inputs.py`. They are the
-numbers behind Table 10 of the manuscript: the means computed here reproduce that table.
+numbers behind Table 10 of the manuscript. The interaction was corrected on 16 December 2026 (docs/decisions.md);
+a table made before that date holds the old values.
 Model names are the names of Table 2 of the manuscript; the code names of the arms are in ARMS.
 
 A) Integrated Gradients: share of the input attribution that falls on each band group (`group_ig`, normalised
    per seed, then averaged over seeds), for EuroSAT with 2,000 training patches and for BigEarthNet.
-B) pairwise interaction of band groups on EuroSAT with 2,000 training patches (`synergy_5x5`, mean over seeds).
-   The matrix is symmetric, so each of the 10 pairs is one row; the last row is the mean of the 10 pairs,
-   the "off-diagonal interaction" of Table 10.
+B) pairwise interaction of band groups on EuroSAT with 2,000 training patches (`synergy_5x5`): mean and
+   standard deviation over seeds of R(i+j) - R(i) - R(j) + R(0), where R is the mean absolute logit with only the
+   named band groups present. 0 means no interaction. The matrix is symmetric, so each of the 10 pairs is one row;
+   the last row is the mean of the 10 pairs, the "off-diagonal interaction" of Table 10. The colour is the size of
+   the mean on a fixed scale from 0 to 1 logit; R(0) is 1.1 to 1.5 here.
 C) maximum flow through the four-channel switchboard of Stage 3 (`max_flow`): mean and standard deviation
    over seeds, for the two models that have a switchboard.
 """
@@ -133,15 +136,16 @@ def build():
     top = 4.76
     title_at(fig, LEFT, top - 0.66, "b", "Pairwise interaction of band groups, EuroSAT with 2,000 training patches")
     pairs = list(combinations(range(len(GROUPS)), 2))
-    grid = np.array(
-        [[probes("confirm_c1_2k", arm, "synergy_5x5").mean(axis=0)[i, j] for _, arm, _ in ARMS] for i, j in pairs]
+    by_pair = np.array(  # pair, model, seed
+        [[probes("confirm_c1_2k", arm, "synergy_5x5")[:, i, j] for _, arm, _ in ARMS] for i, j in pairs]
     )
-    grid = np.vstack([grid, grid.mean(axis=0)])
+    by_pair = np.concatenate([by_pair, by_pair.mean(axis=0, keepdims=True)])
+    grid, sd = by_pair.mean(axis=2), by_pair.std(axis=2, ddof=1)
     rows = [f"{GROUPS[i].capitalize()} + {GROUPS[j]}" for i, j in pairs] + ["Mean of the 10 pairs"]
     ys = list(range(len(pairs))) + [len(pairs) + 0.35]  # the mean stands apart from the pairs
     x0, colw = 2.86, 0.92
     ax = axes_at(fig, x0, top, colw * len(ARMS), (ys[-1] + 1) * ROW)
-    norm = Normalize(0, np.abs(grid).max())
+    norm = Normalize(0, 1)
     pad_x, pad_y = 1 / 72 / colw, 1 / 72 / ROW  # a white gap of 2 pt between cells
     for r, y in enumerate(ys):
         for c in range(len(ARMS)):
@@ -154,7 +158,9 @@ def build():
                     edgecolor="none",
                 )
             )
-            ax.text(c + 0.5, y + 0.5, minus(f"{grid[r, c]:.2f}"), ha="center", va="center", fontsize=8, color=INK)
+            mean = f"{grid[r, c] + 0.0:.2f}".replace("-0.00", "0.00")
+            label = minus(f"{mean} ({sd[r, c]:.2f})")
+            ax.text(c + 0.5, y + 0.5, label, ha="center", va="center", fontsize=8, color=INK)
     ax.set_xlim(0, len(ARMS))
     ax.set_ylim(ys[-1] + 1, 0)
     ax.set_xticks(
@@ -171,7 +177,14 @@ def build():
         sp.set_visible(False)
     ax.set_ylabel("Band-group pair", fontweight="bold", color=INK)
     text_at(
-        fig, x0 + colw * len(ARMS) / 2, top - 0.42, "Model", ha="center", fontsize=8.5, fontweight="bold", color=INK
+        fig,
+        x0 + colw * len(ARMS) / 2,
+        top - 0.42,
+        "Mean (SD), logits",
+        ha="center",
+        fontsize=8.5,
+        fontweight="bold",
+        color=INK,
     )
 
     # ------------------------------------------------ C: capacity of the switchboard

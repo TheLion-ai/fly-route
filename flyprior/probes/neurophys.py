@@ -327,6 +327,34 @@ def measure_size_tuning(
     return size_pref, group_mat
 
 
+@torch.no_grad()
+def band_group_synergy(
+    model: nn.Module, xb: torch.Tensor, bands: dict[str, list[int]]
+) -> tuple[np.ndarray, float]:
+    """Pairwise interaction S_ij = R(i+j) - R(i) - R(j) + R(0) of band groups, and R(0).
+
+    R(g) is the mean absolute logit when only the bands of g are kept and the others are zero
+    (their mean after normalization). R(0), the response with every band at zero, has to be added
+    back: without it a network whose groups do not interact gets -R(0) instead of 0.
+    """
+
+    def response(*groups: str) -> float:
+        x = torch.zeros_like(xb)
+        for g in groups:
+            x[:, bands[g]] = xb[:, bands[g]]
+        return float(model(x).abs().mean().item())
+
+    names = list(bands)
+    zero = response()
+    single = [response(g) for g in names]
+    synergy = np.zeros((len(names), len(names)), dtype=np.float32)
+    for i, gi in enumerate(names):
+        for j, gj in enumerate(names):
+            if i != j:
+                synergy[i, j] = response(gi, gj) - single[i] - single[j] + zero
+    return synergy, zero
+
+
 def measure_spectral_probes(
     model: nn.Module,
     x_sample: torch.Tensor,
@@ -370,23 +398,8 @@ def measure_spectral_probes(
     probs = w_ig / np.maximum(w_ig.sum(axis=1, keepdims=True), 1e-8)
     eff_ch_ig = np.exp(-np.sum(probs * np.log(np.maximum(probs, 1e-12)), axis=1)).astype(np.float32)
 
-    # 2. 5x5 Nonlinear spectral synergy S_ij = R(i+j) - R(i) - R(j)
-    single_r = np.zeros(n_g, dtype=np.float32)
-    with torch.no_grad():
-        for i, gi in enumerate(group_names):
-            xi = torch.zeros_like(xb)
-            xi[:, bands[gi]] = xb[:, bands[gi]]
-            single_r[i] = float(model(xi).abs().mean().item())
-        synergy = np.zeros((n_g, n_g), dtype=np.float32)
-        for i, gi in enumerate(group_names):
-            for j, gj in enumerate(group_names):
-                if i == j:
-                    continue
-                xij = torch.zeros_like(xb)
-                xij[:, bands[gi]] = xb[:, bands[gi]]
-                xij[:, bands[gj]] = xb[:, bands[gj]]
-                rij = float(model(xij).abs().mean().item())
-                synergy[i, j] = rij - single_r[i] - single_r[j]
+    # 2. 5x5 pairwise interaction of band groups
+    synergy, zero_response = band_group_synergy(model, xb, bands)
 
     # 3. Stage 3 bottleneck max-flow capacity (Berg et al., 2026)
     max_flow_val = 0.0
@@ -418,6 +431,7 @@ def measure_spectral_probes(
         "W_ig": w_ig,
         "eff_ch_ig": eff_ch_ig,
         "synergy_5x5": synergy,
+        "zero_response": np.array([zero_response], dtype=np.float32),
         "max_flow": np.array([max_flow_val], dtype=np.float32),
         "group_ig": ig_group.astype(np.float32),
     }

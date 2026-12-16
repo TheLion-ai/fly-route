@@ -41,15 +41,17 @@ against each control, and the effect of training samples and of band-dropout tra
 `data/fig4_spectral.json`.
 
 **Figure 5, `fig5_probes_c.py`.** Probes of the trained spectral-routing networks, 8 seeds: Integrated Gradients
-attribution per band group, pairwise interaction of band groups, and the maximum flow through the
-switchboard. The script reads `data/fig5_probes_c.json`. The means it computes are the numbers of Table 10
-of the manuscript.
+attribution per band group, pairwise interaction of band groups (mean and standard deviation over seeds, 0 is no
+interaction), and the maximum flow through the switchboard. The script reads `data/fig5_probes_c.json`. The means
+it computes belong in Table 10 of the manuscript. The interaction was corrected on 16 December 2026
+(`docs/decisions.md`), so an older Table 10 holds wrong values in its interaction column.
 
 ## Inputs of Figures 4 and 5
 
 Figures 4 and 5 need per-seed numbers from the run outputs (`results/v3_c_rev/<grid>/<arm>/seed_<n>/`),
 and run outputs are not kept in git. `export_inputs.py` copies these numbers, without rounding, into
-`data/fig4_spectral.json` and `data/fig5_probes_c.json`, which are kept in git. Run it again only after
+`data/fig4_spectral.json` and `data/fig5_probes_c.json`, which are kept in git. The one value it computes is the
+missing R(0) term of the interaction, from each run's `best.pt`. Run it again only after
 the confirmation runs of Principle C change:
 
 ```

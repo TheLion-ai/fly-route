@@ -186,7 +186,7 @@ Po zakończeniu treningu każdego checkpointu (`best.pt`) automatycznie uruchami
    - **Strojenie do rozmiaru obiektu w B (*Size Tuning*):** odpowiedź każdej z 4 grup rozdzielczości $(1, 1/2, 1/4, 1/8)$ na dyski/obiekty o średnicy $2, 4, 8, 16, 32, 64$ px (odpowiednik neuronów *small-target* `LC11` vs *looming* `LPLC2`).
    - **Funkcjonalne kody kreskowe + macierz opponencji/synergii w C + `Max-Flow`:**
      - Obok statycznych kodów kreskowych wag `inprop` liczymy **funkcjonalne kody kreskowe** metodą *Integrated Gradients* względem 5 grup spektralnych i wynikową efektywną liczbę kanałów $\exp(H_{\text{IG}})$ w funkcji głębokości,
-     - Macierz nieliniowej synergii/opponencji $S_{ij} = R(\text{grupa } i + j) - R(\text{grupa } i) - R(\text{grupa } j)$ dla wszystkich par grup pasm,
+     - Macierz nieliniowej synergii/opponencji $S_{ij} = R(\text{grupa } i + j) - R(\text{grupa } i) - R(\text{grupa } j) + R(0)$ ($R(0)$: odpowiedź na wejście z samych zer; człon dodany 16 grudnia 2026, patrz `decisions.md`) dla wszystkich par grup pasm,
      - Pojemność informacyjna wąskiego gardła Stage 3 mierzona algorytmem `max-flow` (Berg et al., 2026).
 5. **Warstwowe grafy obwodów i klastrowanie UMAP przez 8 ziaren (Tschopp Fig. 2–5 + Lappalainen Fig. 3):**
    - Dla każdego modelu budowany jest blokowy graf ze znakiem `W_signed`, atrybucją `W_ig` oraz wektorem korelacji wag `corr(w_init, w_trained)` per jednostka; profile odpowiedzi wszystkich jednostek z 8 ziaren rzutowane są do wspólnej przestrzeni UMAP w celu pomiaru powtarzalności wyuczonych typów komórkowych.

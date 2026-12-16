@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import numpy as np
+import pytest
 import torch
 
 from flyprior.models.v3.principle_a import FlyLatticeA
@@ -12,6 +14,7 @@ from flyprior.models.v3.registry import (
     build_v3_model,
 )
 from flyprior.probes.neurophys import (
+    band_group_synergy,
     effective_rank,
     erf_radius,
     run_all_probes,
@@ -151,6 +154,27 @@ def test_xai_probes_suite_a_b_c():
     assert xai_c["synergy_5x5"].shape == (5, 5)
     assert float(xai_c["max_flow"][0]) > 0.0
     assert (df_c["eff_ch_ig"] >= 1.0).all()
+
+
+def test_band_group_synergy_is_zero_without_interaction():
+    class Additive(torch.nn.Module):
+        def __init__(self, product=0.0):
+            super().__init__()
+            self.product = product
+
+        def forward(self, x):
+            g = torch.stack([x[:, b].pow(2).mean(dim=(1, 2, 3)) for b in EUROSAT_BANDS.values()])
+            return (1.3 + g.sum(dim=0) + self.product * g[0] * g[1])[:, None]
+
+    x = torch.randn(4, 13, 8, 8)
+    s, zero = band_group_synergy(Additive(), x, EUROSAT_BANDS)
+    assert zero == pytest.approx(1.3)
+    assert np.allclose(s, 0.0, atol=1e-5)
+
+    s, _ = band_group_synergy(Additive(product=2.0), x, EUROSAT_BANDS)
+    assert s[0, 1] == s[1, 0] > 0.5
+    s[0, 1] = s[1, 0] = 0.0
+    assert np.allclose(s, 0.0, atol=1e-5)
 
 
 def test_v3_modulator_wd_and_a2_ff_frame_avg():
