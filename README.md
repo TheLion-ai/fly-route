@@ -75,7 +75,7 @@ Code lives next to v2 under `v3` names: `flyprior/models/v3/`, `flyprior/data/v3
 | B, scale | `hypotheses_v3_B.yaml`, `confirm_stats_B_n4` | `hypotheses_v3_B_flex.yaml`, `scripts/run_b_flex.py`, `confirm_b_flex_b1_n8`, `confirm_b_flex_b2_n8` |
 | C, spectrum | `hypotheses_v3_C.yaml`, `confirm_stats_C_n8` | `hypotheses_v3_C_rev.yaml`, `scripts/runpod/run_c_rev.sh`, `confirm_stats_C_rev_n8` |
 
-Summaries are in `results/summary/v3/`. Each `hypotheses_v3_*.lock` holds the hash of its YAML file; neither is edited.
+Summaries are in `results/summary/v3/`. The first round of A and B has four seeds (0 to 3) instead of the registered eight. With four seeds the smallest possible two-sided sign-flip p is 2/16 = 0.125, so no contrast there can be significant; read the intervals and the minimum detectable difference, not the `Reject` column. Each `hypotheses_v3_*.lock` holds the hash of its YAML file; neither is edited.
 
 ```
 python scripts/download_data_v3.py --datasets cifar100 cifar100c tiny_imagenet ade20k m_eurosat m_bigearthnet
