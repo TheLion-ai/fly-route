@@ -7,6 +7,7 @@ get them.
 ```
 uv run python paper_figures/fig1_approaches.py
 uv run python paper_figures/fig2_temporal.py
+uv run python paper_figures/fig3_spatial_compact.py
 uv run python paper_figures/fig3_spatial.py
 uv run python paper_figures/fig4_spectral.py
 uv run python paper_figures/fig5_probes_c.py
@@ -29,7 +30,13 @@ cache; run it only to change an example.
 accuracy on static CIFAR-100, the paired differences on CIFAR-100-C, the share of inhibitory feedback, and
 accuracy on sequential Tiny-ImageNet. The script reads `results/summary/v3/confirm_stats_A_flex_n8.json`.
 
-**Figure 3, `fig3_spatial.py`.** Results for spatial resolution (Principle B in the code) on the held-out
+**Figure 3, `fig3_spatial_compact.py`.** The version used in the manuscript since 16 December 2026: results for
+spatial resolution for the five models of Table 1, 8 seeds. It shows the paired differences of Gated multi-scale
+against Sequential pyramid and Ungated multi-scale, and Boundary IoU and five-scale accuracy with the number of
+parameters of each model. It reads the same two files as the full version below.
+
+**Figure 3, full version, `fig3_spatial.py`.** Not in the manuscript; it adds Scalar-gated multi-scale and
+the original-scale accuracy. Results for spatial resolution (Principle B in the code) on the held-out
 splits, 8 seeds: ADE20K segmentation scores, Tiny-ImageNet accuracy at the original scale and averaged over
 five test scales, and the paired differences between models. The script reads
 `results/summary/v3/confirm_b_flex_b1_n8.json` and `results/summary/v3/confirm_b_flex_b2_n8.json`.
