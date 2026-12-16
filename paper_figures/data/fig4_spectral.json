@@ -1,7 +1,7 @@
 {
  "what": "Principle C confirmation runs, test split: every test metric of the run summary, one value per seed",
  "source": "results/v3_c_rev/<grid>/<arm>/seed_<n>/",
- "exported_at_commit": "9af3c41",
+ "exported_at_commit": "d1c7ca2",
  "seeds": [
   0,
   1,

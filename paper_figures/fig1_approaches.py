@@ -11,7 +11,7 @@ sequence tasks; `hypotheses_v3_A_flex.yaml` freezes it for shifting glimpses and
 without the global state, for dynamic clutter),
 `B-flex-spatial` (`hypotheses_v3_B_flex.yaml`: `B-fly` with a learned gain on the message from the
 1/2 stream into the full-resolution stream, in every exchange) and `C-fly`.
-Checked at commit b088b3c (14 Dec 2026) by building the three models: every size on the
+Checked at commit a64f409 (14 Dec 2026) by building the three models: every size on the
 figure is the size of a tensor in the forward pass. In A the lateral and feedback signals modulate the
 output of a core stage's first convolution, before its second one (`wiring="mid"`). The global state of A is
 `GlobalReadoutCarry`: the output stage averaged over space (96 values) is mixed with the state of the previous
