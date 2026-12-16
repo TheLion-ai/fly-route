@@ -247,8 +247,29 @@ def test_stage1_gate_report_and_confirm_stats_cli(tmp_path, monkeypatch):
         check=True,
     )
     stats_out = json.loads((base / "confirm_stats.json").read_text())
-    assert len(stats_out["C"]) == 4
-    assert (base / "confirm_stats.md").is_file()
+    assert len(stats_out["C"]) == 5
+    assert "H-C1_c2_bd_null" in stats_out["missing"]["C"]
+    assert len(stats_out["C"]) + len(stats_out["missing"]["C"]) == 12
+    assert all(r["alternative"] == "two-sided" for r in stats_out["C"])
+    # Holm counts the seven missing contrasts: 0.125 * 12 is capped at 1
+    assert min(r["p_holm"] for r in stats_out["C"]) == 1.0
+    assert "INCOMPLETE" in (base / "confirm_stats.md").read_text()
+
+
+def test_registered_family_c_contrasts_are_all_tested():
+    import yaml
+
+    from scripts.run_v3_stats import FAMILY_CONTRASTS
+
+    root = Path(__file__).resolve().parents[1]
+    (h,) = yaml.safe_load((root / "hypotheses_v3_C_rev.yaml").read_text())["hypotheses"]
+    tested = {(c["grid"], c["arm_b"], c["metric"]) for c in FAMILY_CONTRASTS["C"]}
+    for grid in ("confirm_c2", "confirm_c1_2k"):
+        for arm in h["against_early_null"]["arms"]:
+            for metric in h["against_early_null"]["metrics"]:
+                assert (grid, arm, f"test/{metric}") in tested
+    assert ("confirm_c2", "C-dense-late", "test/map_macro") in tested
+    assert ("confirm_c1_2k", "C-dense-late", "test/clean") in tested
 
 
 def test_stage2_confirm_cli_guards(tmp_path):

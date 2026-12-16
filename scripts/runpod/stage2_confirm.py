@@ -247,12 +247,6 @@ def main() -> None:
     p.add_argument("--no-trackio", action="store_true")
     p.add_argument("--no-cifar100c", action="store_true")
     p.add_argument("--skip-stats", action="store_true")
-    p.add_argument(
-        "--stats-alternative",
-        choices=["two-sided", "greater"],
-        default="two-sided",
-        help="Alternative hypothesis passed to run_v3_stats.py",
-    )
     p.add_argument("--skip-figures", action="store_true")
     p.add_argument(
         "--fast-cudnn",
@@ -377,8 +371,6 @@ def main() -> None:
                 args.seeds,
                 "--families",
                 ",".join(needed_principles),
-                "--alternative",
-                args.stats_alternative,
             ],
             check=True,
         )

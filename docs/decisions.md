@@ -489,3 +489,20 @@ The probe computed S_ij = R(i+j) - R(i) - R(j), where R is the mean absolute log
 The run files are unchanged. `paper_figures/export_inputs.py` measures R(0) on each `best.pt` and adds it. Check: the probe re-run from the 64 checkpoints of `confirm_c1_2k` and `confirm_c2` on the same 16 validation patches reproduces the stored uncorrected values within 0.003.
 
 Mean of the 10 pairs on EuroSAT with 2,000 training patches, 8 seeds, before and after (SD after): C-fly -1.27, 0.02 (0.07); C-dense-early -1.00, 0.06 (0.16); C-dense-late -1.16, 0.01 (0.03); C-null -1.46, 0.04 (0.06). The earlier differences between models were differences in R(0), and the corrected mean is within one SD of zero in every model. C-dense-late adds its towers in a linear head, so its logits have no interaction by construction; its non-zero pairs (up to 0.12) come from the absolute value in R and show how small a value this probe can resolve.
+
+### Principle C statistics: complete family, two-sided test (v3)
+
+What the record did not say until now. The first confirmation round of Principle C (`hypotheses_v3_C`, 7 Dec) was tested two-sided and rejected nothing. The second round (`hypotheses_v3_C_rev`, 8 Dec) changed the model after those test results had been computed and committed: coastal_atmos replaced SWIR as the second pure route, the visible branch no longer fed the mixed towers, lowpass and contrast read the full stage-1 output, and C-null rejects the {visible, coastal_atmos} pair in either order. It ran on the same seeds 0 to 7 and the same test sets, and its statistics used a one-sided test. `hypotheses_v3_C_rev.yaml` has the same content as `hypotheses_v3_C.yaml`, so neither the model change nor the test direction was registered. The reason given in the code for coastal_atmos is its low correlation with the other groups, measured in November (`4a1c02e`); the record does not say whether the first-round results played a part. The locked files stay as they are; this entry is the disclosure, and the paper reports both rounds and says that the second one is a revision made after the first round's test results existed.
+
+Two registered contrasts were also never tested: band dropout of C-fly against C-null, on BigEarthNet and on EuroSAT 2k.
+
+Changes in `scripts/run_v3_stats.py`: both contrasts are in family C, which now has 12 rows (the 10 registered ones on BigEarthNet and EuroSAT 2k, and the 500-patch and band-dropout-training rows kept from the earlier list); the two-sided test decides, and the one-sided test is always printed next to it instead of being a command-line choice; a contrast without runs is listed as missing and still counts in Holm. Both C reports in `results/summary/v3/` are regenerated from the unchanged runs; all ten earlier rows keep their means, intervals and raw p-values.
+
+Results:
+
+- Two-sided, Holm over 12: no rejection in either round. With 8 seeds the sign-flip test cannot go below p = 2/256, which is 0.094 after Holm, so no result could have passed (with the earlier 10 rows: 0.078). "Not rejected" here is a limit of the design, not evidence of no effect.
+- One-sided, Holm over 12: 5 of 12 in the first round, 7 of 12 in the revision.
+- Against C-dense-early and C-dense-late the intervals of the revision exclude zero in all eight rows, in favour of C-fly (largest: band dropout +19.5 on BigEarthNet and +14.4 on EuroSAT 2k).
+- Against C-null C-fly has no advantage on any registered metric, with either test: photometric shift -0.14 [-0.51, +0.25] and +0.21 [-0.76, +1.21]; band dropout -1.70 [-3.14, -0.43] on BigEarthNet and -2.74 [-5.88, +0.26] on EuroSAT 2k.
+
+H-C1 requires an advantage over both C-dense-early and C-null, so it is not supported. The data fit a benefit of the sparse routing topology over early and late fusion; they do not show a benefit of the fly's assignment of band groups to routes over a random one.

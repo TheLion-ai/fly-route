@@ -45,7 +45,6 @@ case "${MODE}" in
             --steps C1,C2 \
             --base-dir "${BASE_DIR}" \
             --lock-path "${LOCK_FILE}" \
-            --stats-alternative greater \
             "$@"
         ;;
     all)

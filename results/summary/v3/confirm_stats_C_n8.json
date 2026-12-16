@@ -17,8 +17,12 @@
    "pooled_sd": 0.2961369575923119,
    "mdd_80": 0.414826461463784,
    "p_raw": 0.0078125,
-   "p_holm": 0.078125,
-   "reject": false
+   "alternative": "two-sided",
+   "p_holm": 0.09375,
+   "reject": false,
+   "p_raw_greater": 0.00390625,
+   "p_holm_greater": 0.046875,
+   "reject_greater": true
   },
   {
    "id": "H-C1_c2_photo_early",
@@ -37,8 +41,12 @@
    "pooled_sd": 0.6512610947448126,
    "mdd_80": 0.9122817280845682,
    "p_raw": 0.0078125,
-   "p_holm": 0.078125,
-   "reject": false
+   "alternative": "two-sided",
+   "p_holm": 0.09375,
+   "reject": false,
+   "p_raw_greater": 0.00390625,
+   "p_holm_greater": 0.046875,
+   "reject_greater": true
   },
   {
    "id": "H-C1_c2_photo_null",
@@ -57,8 +65,12 @@
    "pooled_sd": 0.8592627937359136,
    "mdd_80": 1.203648970702494,
    "p_raw": 0.2265625,
-   "p_holm": 0.453125,
-   "reject": false
+   "alternative": "two-sided",
+   "p_holm": 0.90625,
+   "reject": false,
+   "p_raw_greater": 0.890625,
+   "p_holm_greater": 1.0,
+   "reject_greater": false
   },
   {
    "id": "H-C1_c2_bd_early",
@@ -77,8 +89,36 @@
    "pooled_sd": 1.0246512295103565,
    "mdd_80": 1.4353238691587467,
    "p_raw": 0.0078125,
-   "p_holm": 0.078125,
-   "reject": false
+   "alternative": "two-sided",
+   "p_holm": 0.09375,
+   "reject": false,
+   "p_raw_greater": 0.00390625,
+   "p_holm_greater": 0.046875,
+   "reject_greater": true
+  },
+  {
+   "id": "H-C1_c2_bd_null",
+   "grid": "confirm_c2",
+   "arm_a": "C-fly",
+   "arm_b": "C-null",
+   "metric": "test/band_drop",
+   "n": 8,
+   "mean_a": 34.00547380904917,
+   "mean_b": 33.89360205786629,
+   "mean_diff": 0.11187175118288106,
+   "ci95": [
+    -1.0447561108863295,
+    1.354184706204206
+   ],
+   "pooled_sd": 1.3209951433617397,
+   "mdd_80": 1.8504402334206358,
+   "p_raw": 0.9140625,
+   "alternative": "two-sided",
+   "p_holm": 1.0,
+   "reject": false,
+   "p_raw_greater": 0.45703125,
+   "p_holm_greater": 1.0,
+   "reject_greater": false
   },
   {
    "id": "H-C1_c1_2k_clean_late",
@@ -97,8 +137,12 @@
    "pooled_sd": 0.3668154460059882,
    "mdd_80": 0.5138323656529461,
    "p_raw": 0.046875,
-   "p_holm": 0.140625,
-   "reject": false
+   "alternative": "two-sided",
+   "p_holm": 0.234375,
+   "reject": false,
+   "p_raw_greater": 0.984375,
+   "p_holm_greater": 1.0,
+   "reject_greater": false
   },
   {
    "id": "H-C1_c1_2k_photo_early",
@@ -117,8 +161,12 @@
    "pooled_sd": 1.4591494315155176,
    "mdd_80": 2.0439657391759076,
    "p_raw": 0.7421875,
-   "p_holm": 0.7421875,
-   "reject": false
+   "alternative": "two-sided",
+   "p_holm": 1.0,
+   "reject": false,
+   "p_raw_greater": 0.37109375,
+   "p_holm_greater": 1.0,
+   "reject_greater": false
   },
   {
    "id": "H-C1_c1_2k_photo_null",
@@ -137,8 +185,12 @@
    "pooled_sd": 1.8429805698792319,
    "mdd_80": 2.581633560921535,
    "p_raw": 0.03125,
-   "p_holm": 0.125,
-   "reject": false
+   "alternative": "two-sided",
+   "p_holm": 0.1875,
+   "reject": false,
+   "p_raw_greater": 0.98828125,
+   "p_holm_greater": 1.0,
+   "reject_greater": false
   },
   {
    "id": "H-C1_c1_2k_bd_early",
@@ -157,8 +209,36 @@
    "pooled_sd": 1.6874272471089582,
    "mdd_80": 2.363735616070758,
    "p_raw": 0.0078125,
-   "p_holm": 0.078125,
-   "reject": false
+   "alternative": "two-sided",
+   "p_holm": 0.09375,
+   "reject": false,
+   "p_raw_greater": 0.00390625,
+   "p_holm_greater": 0.046875,
+   "reject_greater": true
+  },
+  {
+   "id": "H-C1_c1_2k_bd_null",
+   "grid": "confirm_c1_2k",
+   "arm_a": "C-fly",
+   "arm_b": "C-null",
+   "metric": "test/band_drop",
+   "n": 8,
+   "mean_a": 64.3,
+   "mean_b": 64.15625,
+   "mean_diff": 0.14374999999999893,
+   "ci95": [
+    -3.006250000000003,
+    3.518749999999998
+   ],
+   "pooled_sd": 2.8761604800745832,
+   "mdd_80": 4.028904342948826,
+   "p_raw": 0.9765625,
+   "alternative": "two-sided",
+   "p_holm": 1.0,
+   "reject": false,
+   "p_raw_greater": 0.48828125,
+   "p_holm_greater": 1.0,
+   "reject_greater": false
   },
   {
    "id": "H-C1_c1_2k_bdp02_early",
@@ -177,8 +257,12 @@
    "pooled_sd": 0.7691600242193692,
    "mdd_80": 1.0774336771081987,
    "p_raw": 0.0078125,
-   "p_holm": 0.078125,
-   "reject": false
+   "alternative": "two-sided",
+   "p_holm": 0.09375,
+   "reject": false,
+   "p_raw_greater": 0.00390625,
+   "p_holm_greater": 0.046875,
+   "reject_greater": true
   },
   {
    "id": "H-C1_c1_500_clean_late",
@@ -197,8 +281,12 @@
    "pooled_sd": 0.48023431780746606,
    "mdd_80": 0.6727086829999812,
    "p_raw": 0.015625,
-   "p_holm": 0.078125,
-   "reject": false
+   "alternative": "two-sided",
+   "p_holm": 0.109375,
+   "reject": false,
+   "p_raw_greater": 0.0078125,
+   "p_holm_greater": 0.0546875,
+   "reject_greater": false
   }
  ]
 }

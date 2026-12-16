@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from flyprior.stats.v3_stats import holm_bonferroni, paired_bootstrap_test
 
 
@@ -28,3 +30,10 @@ def test_paired_bootstrap_test():
     # At n=8 with m=10 directional contrasts, 8/8 win rejects Holm-Bonferroni (0.0391 <= 0.05)
     holm10 = holm_bonferroni([out_dir["p_raw"]] + [0.5] * 9)
     assert holm10[0]["reject"] is True
+
+
+def test_holm_counts_contrasts_without_a_p_value():
+    assert holm_bonferroni([0.01, 0.02], family_size=5)[0]["p_holm"] == 0.05
+    assert holm_bonferroni([0.01, 0.02], family_size=5)[1]["p_holm"] == 0.08
+    with pytest.raises(ValueError):
+        holm_bonferroni([0.01, 0.02], family_size=1)

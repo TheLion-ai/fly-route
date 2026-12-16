@@ -12,13 +12,21 @@ from flyprior.stats.power import mdd, pooled_sd
 from flyprior.train.tracker import V3_ROOT, load_manifest
 
 
-def holm_bonferroni(p_values: list[float], alpha: float = 0.05) -> list[dict[str, Any]]:
-    """Apply Holm-Bonferroni step-down adjustment within a hypothesis family."""
-    m = len(p_values)
-    if m == 0:
+def holm_bonferroni(
+    p_values: list[float], alpha: float = 0.05, family_size: int | None = None
+) -> list[dict[str, Any]]:
+    """Apply Holm-Bonferroni step-down adjustment within a hypothesis family.
+
+    `family_size` is the number of contrasts in the family when some have no p-value yet; those
+    count as the largest, so the adjustment is never weaker than for the complete family.
+    """
+    if not p_values:
         return []
+    m = family_size or len(p_values)
+    if m < len(p_values):
+        raise ValueError(f"family_size={m} is smaller than the {len(p_values)} p-values")
     order = np.argsort(p_values)
-    adj = np.empty(m, dtype=np.float64)
+    adj = np.empty(len(p_values), dtype=np.float64)
     running_max = 0.0
     for rank, idx in enumerate(order):
         val = min(1.0, p_values[int(idx)] * (m - rank))
@@ -26,7 +34,7 @@ def holm_bonferroni(p_values: list[float], alpha: float = 0.05) -> list[dict[str
         adj[int(idx)] = running_max
     return [
         {"p_raw": float(p_values[i]), "p_holm": float(adj[i]), "reject": bool(adj[i] <= alpha)}
-        for i in range(m)
+        for i in range(len(p_values))
     ]
 
 
