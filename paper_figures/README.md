@@ -23,7 +23,9 @@ switchboard (`C-fly`).
 The script reads three example inputs from `data/fig1_approaches/`: one Tiny-ImageNet training image as a
 dynamic-clutter sequence, one ADE20K training scene, and one Sentinel-2 EuroSAT training patch with the
 per-band training statistics. `data/fig1_approaches/fetch_examples.py` copied them from the local dataset
-cache; run it only to change an example.
+cache. The Tiny-ImageNet and ADE20K examples (`a_frames.npy`, `b_scene.npy`) are not kept in git, because the
+terms of these datasets do not clearly allow sharing: run the script once before drawing the figure in a new
+clone, and again only to change an example.
 
 **Figure 2, `fig2_temporal.py`.** Results for temporal recurrence (Principle A in the code) on the test split,
 8 seeds:

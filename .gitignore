@@ -17,3 +17,8 @@ wandb/
 # Claude Code agent worktrees
 .claude/
 site/data.js
+
+# Example images for Figure 1 whose terms do not clearly allow sharing (Tiny-ImageNet, ADE20K).
+# paper_figures/data/fig1_approaches/fetch_examples.py makes them from the local datasets.
+paper_figures/data/fig1_approaches/a_frames.npy
+paper_figures/data/fig1_approaches/b_scene.npy
